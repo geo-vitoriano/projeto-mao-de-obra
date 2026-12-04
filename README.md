@@ -32,6 +32,45 @@ O sistema cota o serviço junto a várias empresas e, com base em uma regra de e
 3. As empresas são comparadas por preço, forma de pagamento e prazo.
 4. A regra de escolha classifica as propostas e indica a mais vantajosa para o usuário.
 
+## Arquitetura
+
+Aplicação **monolítica**.
+
+- **Linguagem:** Java 21
+- **Framework:** Spring Boot
+- **Banco de dados:** PostgreSQL
+- **Build:** Maven (wrapper `mvnw` incluído)
+
+### Estrutura de pacotes
+
+```
+src/main/java/br/com/maodeobra/
+├── MaoDeObraApplication.java   # Classe principal
+├── controller/                 # Endpoints REST (@RestController)
+├── business/                   # Regras de negócio (@Service): cotação e regra de escolha
+├── repository/                 # Acesso a dados (Spring Data JPA)
+├── entity/                     # Entidades JPA (@Entity)
+├── dto/                        # Objetos de requisição/resposta
+├── mapper/                     # Conversão entre entidades e DTOs
+├── config/                     # Configurações (@Configuration)
+└── exception/                  # Exceções e tratamento global de erros
+```
+
+Fluxo de uma requisição: `controller` → `business` → `repository` → PostgreSQL.
+
+### Como executar
+
+1. Crie o banco no PostgreSQL:
+   ```sql
+   CREATE DATABASE maodeobra;
+   ```
+2. Se o usuário/senha forem diferentes de `postgres`/`postgres`, defina as variáveis `DB_URL`, `DB_USERNAME` e `DB_PASSWORD`.
+3. Rode a aplicação:
+   ```
+   ./mvnw spring-boot:run      # Linux/macOS
+   mvnw.cmd spring-boot:run    # Windows
+   ```
+
 ## Status
 
 Em desenvolvimento.
