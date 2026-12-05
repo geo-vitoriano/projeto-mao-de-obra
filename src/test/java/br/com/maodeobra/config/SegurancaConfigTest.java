@@ -68,6 +68,15 @@ class SegurancaConfigTest {
     }
 
     @Test
+    @DisplayName("Documentação da API é pública; o restante fora de /api continua bloqueado")
+    void documentacaoPublica() throws Exception {
+        mvc.perform(get("/v3/api-docs")).andExpect(status().isNotFound());
+        mvc.perform(get("/swagger-ui/index.html")).andExpect(status().isNotFound());
+        mvc.perform(post("/v3/api-docs")).andExpect(status().isUnauthorized());
+        mvc.perform(get("/qualquer-outra-coisa")).andExpect(status().isUnauthorized());
+    }
+
+    @Test
     @DisplayName("CLIENTE autenticado acessa a API")
     void clienteAcessaApi() throws Exception {
         mvc.perform(get("/api/cotacoes").header("Authorization", bearer(token("CLIENTE"))))

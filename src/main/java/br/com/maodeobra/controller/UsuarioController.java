@@ -1,5 +1,6 @@
 package br.com.maodeobra.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import br.com.maodeobra.business.usuario.UsuarioService;
 import br.com.maodeobra.dto.usuario.AtualizarUsuarioRequest;
 import br.com.maodeobra.dto.usuario.UsuarioResponse;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Dados do próprio usuário (RF-001-06). Vale para CLIENTE e ADMIN. */
+@Tag(name = "02. Meus dados")
 @RestController
 @RequestMapping("/api/usuarios/me")
 public class UsuarioController {

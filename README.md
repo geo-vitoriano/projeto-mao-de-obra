@@ -58,7 +58,28 @@ src/main/java/br/com/maodeobra/
 
 Fluxo de uma requisição: `controller` → `business` → `repository` → PostgreSQL.
 
-### Como executar
+### Ver o protótipo (Docker Compose)
+
+Sobe o PostgreSQL e a API a partir da imagem publicada no Docker Hub. Precisa só do Docker Desktop.
+
+1. Copie o modelo de configuração e troque os valores (senha do banco, segredo JWT e admin inicial):
+   ```
+   copy .env.example .env        # Windows
+   cp .env.example .env          # Linux/macOS
+   ```
+2. Baixe a imagem mais recente e suba:
+   ```
+   docker compose pull
+   docker compose up -d
+   ```
+3. Abra **http://localhost:8080**: a página leva ao Swagger, onde dá para usar toda a API pelo navegador.
+4. Faça login em `POST /api/auth/login` com o `ADMIN_EMAIL` e a `ADMIN_SENHA` do `.env`, copie o `accessToken` e cole no botão **Authorize**.
+
+Roteiro de teste: como admin, cadastre uma região e empresas; cadastre um cliente em `POST /api/auth/cadastro`; como cliente, crie uma cotação; como admin, registre propostas nela; como cliente, veja o ranking, o dashboard e escolha uma proposta.
+
+Comandos úteis: `docker compose logs -f api` (logs), `docker compose down` (para, mantendo os dados), `docker compose down -v` (para e apaga os dados).
+
+### Como executar sem Docker
 
 1. Crie o banco no PostgreSQL:
    ```sql

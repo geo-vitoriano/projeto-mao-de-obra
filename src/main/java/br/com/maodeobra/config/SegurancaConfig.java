@@ -44,6 +44,11 @@ public class SegurancaConfig {
             "/api/auth/cadastro", "/api/auth/login", "/api/auth/refresh"
     };
 
+    /** Página inicial (redireciona para o Swagger) e documentação da API. */
+    private static final String[] ROTAS_DOCUMENTACAO = {
+            "/", "/swagger-ui.html", "/swagger-ui/**", "/v3/api-docs", "/v3/api-docs/**"
+    };
+
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
@@ -54,6 +59,7 @@ public class SegurancaConfig {
                 .authorizeHttpRequests(rotas -> rotas
                         .requestMatchers(HttpMethod.POST, ROTAS_PUBLICAS_AUTH).permitAll()
                         .requestMatchers("/actuator/health", "/actuator/health/**").permitAll()
+                        .requestMatchers(HttpMethod.GET, ROTAS_DOCUMENTACAO).permitAll()
                         .requestMatchers("/error").permitAll()
                         .requestMatchers("/api/admin/**").hasRole("ADMIN")
                         .requestMatchers("/api/**").authenticated()

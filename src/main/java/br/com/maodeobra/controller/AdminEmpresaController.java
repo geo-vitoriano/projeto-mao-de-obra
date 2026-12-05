@@ -1,5 +1,6 @@
 package br.com.maodeobra.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import br.com.maodeobra.business.empresa.EmpresaService;
 import br.com.maodeobra.dto.comum.PaginaResponse;
 import br.com.maodeobra.dto.comum.SituacaoRequest;
@@ -25,6 +26,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Cadastro de empresas pelo ADMIN (spec 002). */
+@Tag(name = "07. Admin - Empresas")
 @RestController
 @RequestMapping("/api/admin/empresas")
 @PreAuthorize("hasRole('ADMIN')")

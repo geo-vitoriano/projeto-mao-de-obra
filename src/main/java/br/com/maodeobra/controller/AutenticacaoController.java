@@ -7,6 +7,8 @@ import br.com.maodeobra.dto.autenticacao.RefreshTokenRequest;
 import br.com.maodeobra.dto.autenticacao.TokensResponse;
 import br.com.maodeobra.dto.usuario.UsuarioResponse;
 import br.com.maodeobra.mapper.UsuarioMapper;
+import io.swagger.v3.oas.annotations.security.SecurityRequirements;
+import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -16,6 +18,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Cadastro, login, renovação e logout (spec 001). Cadastro, login e refresh são públicos. */
+@Tag(name = "01. Autenticação", description = "Cadastro de cliente, login, renovação do token e logout")
 @RestController
 @RequestMapping("/api/auth")
 public class AutenticacaoController {
@@ -29,6 +32,7 @@ public class AutenticacaoController {
     }
 
     /** RF-001-01: cria um CLIENTE (CA-001-01). */
+    @SecurityRequirements
     @PostMapping("/cadastro")
     @ResponseStatus(HttpStatus.CREATED)
     public UsuarioResponse cadastrar(@Valid @RequestBody CadastroRequest request) {
@@ -37,12 +41,14 @@ public class AutenticacaoController {
     }
 
     /** RF-001-02 (CA-001-04, CA-001-05). */
+    @SecurityRequirements
     @PostMapping("/login")
     public TokensResponse login(@Valid @RequestBody LoginRequest request) {
         return usuarioMapper.toResponse(autenticacaoService.login(request.email(), request.senha()));
     }
 
     /** RF-001-03. */
+    @SecurityRequirements
     @PostMapping("/refresh")
     public TokensResponse renovar(@Valid @RequestBody RefreshTokenRequest request) {
         return usuarioMapper.toResponse(autenticacaoService.renovar(request.refreshToken()));

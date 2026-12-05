@@ -1,5 +1,6 @@
 package br.com.maodeobra.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import br.com.maodeobra.business.comparacao.ComparacaoService;
 import br.com.maodeobra.business.dashboard.DashboardService;
 import br.com.maodeobra.dto.comparacao.DetalhePropostaResponse;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /** Comparação, escolha e dashboard de uma cotação do cliente (specs 005, 006 e 007). */
+@Tag(name = "05. Propostas, escolha e dashboard (cliente)")
 @RestController
 @RequestMapping("/api/cotacoes/{cotacaoId}")
 @PreAuthorize("hasRole('CLIENTE')")

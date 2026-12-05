@@ -1,5 +1,6 @@
 package br.com.maodeobra.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import br.com.maodeobra.business.usuario.UsuarioService;
 import br.com.maodeobra.dto.autenticacao.CadastroRequest;
 import br.com.maodeobra.dto.usuario.UsuarioResponse;
@@ -14,6 +15,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** RN-001-05: só um ADMIN cria outro ADMIN. */
+@Tag(name = "11. Admin - Usuários")
 @RestController
 @RequestMapping("/api/admin/usuarios")
 @PreAuthorize("hasRole('ADMIN')")

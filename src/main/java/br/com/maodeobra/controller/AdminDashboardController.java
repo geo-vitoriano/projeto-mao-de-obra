@@ -1,5 +1,6 @@
 package br.com.maodeobra.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import br.com.maodeobra.business.dashboard.DashboardService;
 import br.com.maodeobra.dto.dashboard.DashboardAdminResponse;
 import br.com.maodeobra.dto.dashboard.FiltroDashboardAdminRequest;
@@ -11,6 +12,7 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Dashboard administrativo (RF-007-07 a RF-007-10), sem dados pessoais (RN-007-04). */
+@Tag(name = "10. Admin - Dashboard")
 @RestController
 @RequestMapping("/api/admin/dashboard")
 @PreAuthorize("hasRole('ADMIN')")

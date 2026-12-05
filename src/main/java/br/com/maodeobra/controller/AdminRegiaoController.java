@@ -1,5 +1,6 @@
 package br.com.maodeobra.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import br.com.maodeobra.business.regiao.RegiaoService;
 import br.com.maodeobra.dto.comum.PaginaResponse;
 import br.com.maodeobra.dto.comum.SituacaoRequest;
@@ -24,6 +25,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Cadastro de regiões pelo ADMIN (RF-002-01). */
+@Tag(name = "06. Admin - Regiões")
 @RestController
 @RequestMapping("/api/admin/regioes")
 @PreAuthorize("hasRole('ADMIN')")

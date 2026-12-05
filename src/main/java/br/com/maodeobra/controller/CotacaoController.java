@@ -1,5 +1,6 @@
 package br.com.maodeobra.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import br.com.maodeobra.business.cotacao.CotacaoService;
 import br.com.maodeobra.dto.comum.PaginaResponse;
 import br.com.maodeobra.dto.comum.PesosDto;
@@ -28,6 +29,7 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.bind.annotation.RestController;
 
 /** Cotações do cliente (spec 003). Cada cliente só vê as próprias (RN-003-07). */
+@Tag(name = "04. Cotações (cliente)")
 @RestController
 @RequestMapping("/api/cotacoes")
 @PreAuthorize("hasRole('CLIENTE')")

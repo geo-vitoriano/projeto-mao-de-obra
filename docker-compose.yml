@@ -1,0 +1,50 @@
+# Sobe o protótipo completo (PostgreSQL + API) a partir da imagem publicada no Docker Hub.
+#
+#   1. copie .env.example para .env e ajuste os valores
+#   2. docker compose pull      (baixa a versão mais recente da imagem)
+#   3. docker compose up -d
+#   4. abra http://localhost:8080  (leva ao Swagger)
+#
+# Para testar uma mudança local antes de publicar: docker compose up -d --build
+
+name: mao-de-obra
+
+services:
+  db:
+    image: postgres:17-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: maodeobra
+      POSTGRES_USER: ${DB_USERNAME:-postgres}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo .env}
+    volumes:
+      - dados-postgres:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d maodeobra"]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    # Sem "ports": o banco fica só na rede interna do Docker (RNF-02)
+
+  api:
+    image: italo12346/mao-de-obra:${TAG:-prod}
+    build: .
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+    ports:
+      - "8080:8080"
+    environment:
+      DB_URL: jdbc:postgresql://db:5432/maodeobra
+      DB_USERNAME: ${DB_USERNAME:-postgres}
+      DB_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo .env}
+      JWT_SEGREDO: ${JWT_SEGREDO:?Defina JWT_SEGREDO no arquivo .env}
+      ADMIN_EMAIL: ${ADMIN_EMAIL:-}
+      ADMIN_NOME: ${ADMIN_NOME:-Administrador}
+      ADMIN_SENHA: ${ADMIN_SENHA:-}
+      CORS_ORIGENS: ${CORS_ORIGENS:-}
+      SWAGGER_HABILITADO: ${SWAGGER_HABILITADO:-true}
+
+volumes:
+  dados-postgres:

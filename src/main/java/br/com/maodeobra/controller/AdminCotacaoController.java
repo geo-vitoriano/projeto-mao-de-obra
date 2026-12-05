@@ -1,5 +1,6 @@
 package br.com.maodeobra.controller;
 
+import io.swagger.v3.oas.annotations.tags.Tag;
 import br.com.maodeobra.business.cotacao.CotacaoService;
 import br.com.maodeobra.business.proposta.PropostaService;
 import br.com.maodeobra.dto.comum.PaginaResponse;
@@ -29,6 +30,7 @@ import org.springframework.web.bind.annotation.RestController;
 import java.util.List;
 
 /** Cotações vistas pelo ADMIN, que registra as propostas das empresas (spec 004). */
+@Tag(name = "08. Admin - Cotações e registro de propostas")
 @RestController
 @RequestMapping("/api/admin/cotacoes")
 @PreAuthorize("hasRole('ADMIN')")
