@@ -36,12 +36,26 @@ O sistema cota o serviço junto a várias empresas e, com base em uma regra de e
 
 Aplicação **monolítica**. A arquitetura completa (camadas, containers, fila, CI/CD e hospedagem) está em [docs/documento-arquitetural.md](docs/documento-arquitetural.md). As especificações funcionais estão em [docs/specs](docs/specs/README.md).
 
-- **Linguagem:** Java 21
-- **Framework:** Spring Boot
-- **Banco de dados:** PostgreSQL
-- **Build:** Maven (wrapper `mvnw` incluído)
+- **Backend:** Java 21, Spring Boot 4, Spring Security (JWT), Spring Data JPA
+- **Frontend:** Vue.js 3, Vite, Vue Router, Chart.js, servido pelo Nginx
+- **Banco de dados:** PostgreSQL 17
+- **Build:** Maven (wrapper `mvnw` incluído) e npm
+- **CI/CD:** GitHub Actions, Trivy e Docker Hub
 
-### Estrutura de pacotes
+### Estrutura do repositório
+
+```
+projeto-mao-de-obra/
+├── src/                  # Backend (Spring Boot)
+├── frontend/             # Frontend (Vue.js + Nginx)
+├── docs/                 # Documento arquitetural e specs
+├── .github/workflows/    # Pipeline de CI/CD
+├── Dockerfile            # Imagem do backend
+├── docker-compose.yml    # Sistema completo local: banco, backend e frontend
+└── .env.example          # Modelo de configuração (copie para .env)
+```
+
+### Estrutura de pacotes do backend
 
 ```
 src/main/java/br/com/maodeobra/
@@ -119,4 +133,16 @@ O health check fica em `/actuator/health`. Tokens e senhas nunca entram no repos
 
 ## Status
 
-Em desenvolvimento.
+Protótipo funcional, rodando localmente com `docker compose`.
+
+| Item | Situação |
+| --- | --- |
+| Backend: autenticação, regiões, empresas, cotações, propostas, regra de indicação, escolha e dashboards (specs 001 a 007) | Pronto |
+| Frontend: telas do cliente e do administrador | Pronto |
+| Swagger e admin inicial | Pronto |
+| Pipeline: testes com PostgreSQL, Trivy e publicação da imagem do backend no Docker Hub | Pronto |
+| Migrações do banco com Flyway (hoje o Hibernate cria as tabelas) | A fazer |
+| Mensageria com RabbitMQ: avisos por e-mail e expiração automática das cotações (spec 008) | A fazer |
+| Publicação da imagem do frontend no Docker Hub | A fazer |
+| Deploy na VPS da Hostinger: `docker-compose` de produção, HTTPS e timer de deploy | A fazer |
+| Sonar e testes end-to-end com Cypress no pipeline | A fazer |
