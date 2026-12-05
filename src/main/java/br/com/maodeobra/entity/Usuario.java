@@ -43,6 +43,10 @@ public class Usuario extends EntidadeBase {
     @Column(name = "tentativas_login_falhas", nullable = false)
     private int tentativasLoginFalhas;
 
+    /** Momento da última tentativa errada; define a janela de 15 minutos (RN-001-06). */
+    @Column(name = "ultima_falha_login_em")
+    private Instant ultimaFalhaLoginEm;
+
     /** Até quando o login está bloqueado após 5 tentativas erradas (RN-001-06). */
     @Column(name = "bloqueado_ate")
     private Instant bloqueadoAte;

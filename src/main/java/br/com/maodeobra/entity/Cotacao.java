@@ -131,6 +131,10 @@ public class Cotacao extends EntidadeBase {
     @Column(name = "cancelada_em")
     private Instant canceladaEm;
 
+    /** Quando a rotina de fim de prazo tratou esta cotação; evita processá-la duas vezes (RF-003-07). */
+    @Column(name = "prazo_encerrado_processado_em")
+    private Instant prazoEncerradoProcessadoEm;
+
     /** Controle de concorrência otimista: impede duas escolhas simultâneas (RN-006-04). */
     @Version
     @Column(nullable = false)
