@@ -34,7 +34,7 @@ O sistema cota o serviço junto a várias empresas e, com base em uma regra de e
 
 ## Arquitetura
 
-Aplicação **monolítica**.
+Aplicação **monolítica**. A arquitetura completa (camadas, containers, fila, CI/CD e hospedagem) está em [docs/documento-arquitetural.md](docs/documento-arquitetural.md).
 
 - **Linguagem:** Java 21
 - **Framework:** Spring Boot
