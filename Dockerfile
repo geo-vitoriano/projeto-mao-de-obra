@@ -20,7 +20,9 @@ RUN sh mvnw -B -q package -DskipTests \
 FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
-RUN addgroup -S app && adduser -S app -G app
+# Aplica as correções de segurança do Alpine publicadas depois da imagem base (o Trivy barra HIGH/CRITICAL)
+RUN apk upgrade --no-cache \
+    && addgroup -S app && adduser -S app -G app
 
 # Camadas da que muda menos para a que muda mais: o push de uma nova versão envia só o código
 COPY --from=build /build/extraido/dependencies/ ./
