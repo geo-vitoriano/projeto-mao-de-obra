@@ -24,6 +24,9 @@ public interface PropostaRepository extends JpaRepository<Proposta, Long> {
     @EntityGraph(attributePaths = {"empresa", "marcas"})
     Optional<Proposta> findByIdAndCotacaoId(Long id, Long cotacaoId);
 
+    @EntityGraph(attributePaths = {"empresa", "marcas"})
+    Optional<Proposta> findComDetalhesById(Long id);
+
     Optional<Proposta> findByCotacaoIdAndEmpresaIdAndSituacao(Long cotacaoId, Long empresaId, SituacaoProposta situacao);
 
     boolean existsByCotacaoId(Long cotacaoId);

@@ -138,7 +138,7 @@ public class PropostaService {
     }
 
     private Proposta buscarEditavel(Long propostaId) {
-        Proposta proposta = propostaRepository.findById(propostaId)
+        Proposta proposta = propostaRepository.findComDetalhesById(propostaId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Proposta não encontrada"));
         if (proposta.getCotacao().getSituacao() != SituacaoCotacao.ABERTA) {
             throw new RegraNegocioException("Cotação já finalizada");

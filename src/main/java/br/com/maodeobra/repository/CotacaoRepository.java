@@ -26,6 +26,10 @@ public interface CotacaoRepository extends JpaRepository<Cotacao, Long> {
     @EntityGraph(attributePaths = {"regiao", "marcasPreferidas"})
     Optional<Cotacao> findDetalhadaByIdAndClienteId(Long id, Long clienteId);
 
+    /** Detalhe para o ADMIN, que registra propostas em qualquer cotação. */
+    @EntityGraph(attributePaths = {"regiao", "marcasPreferidas"})
+    Optional<Cotacao> findDetalhadaById(Long id);
+
     long countByClienteIdAndSituacao(Long clienteId, SituacaoCotacao situacao);
 
     /** Cotações cujo prazo de propostas terminou e ainda não foram tratadas (RF-003-07). */

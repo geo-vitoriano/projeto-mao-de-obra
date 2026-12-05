@@ -132,6 +132,12 @@ public class CotacaoService {
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cotação não encontrada"));
     }
 
+    /** Detalhe de qualquer cotação, para o ADMIN registrar propostas. */
+    public Cotacao buscar(Long cotacaoId) {
+        return cotacaoRepository.findDetalhadaById(cotacaoId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Cotação não encontrada"));
+    }
+
     /** Listagem do ADMIN, para registrar propostas. */
     public Page<Cotacao> listarTodas(SituacaoCotacao situacao, Pageable pageable) {
         return situacao == null

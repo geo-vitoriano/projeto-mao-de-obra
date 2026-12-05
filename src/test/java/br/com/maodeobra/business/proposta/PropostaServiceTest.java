@@ -163,7 +163,7 @@ class PropostaServiceTest {
     @DisplayName("RF-004-03: retira proposta de cotação aberta; cotação concluída não aceita alteração")
     void retirada() {
         Proposta proposta = Fixtures.proposta(400, cotacao, alfa, "1000.00", "1000.00", 30, Fixtures.aVista(), "Tigre");
-        when(propostaRepository.findById(400L)).thenReturn(Optional.of(proposta));
+        when(propostaRepository.findComDetalhesById(400L)).thenReturn(Optional.of(proposta));
 
         service.retirar(400L);
         assertThat(proposta.getSituacao()).isEqualTo(SituacaoProposta.RETIRADA);

@@ -1,5 +1,6 @@
 package br.com.maodeobra.dto.comum;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Max;
 import jakarta.validation.constraints.Min;
@@ -27,7 +28,8 @@ public record PesosDto(
         @Max(value = 100, message = "O peso da marca deve estar entre 0 e 100")
         Integer marca) {
 
-    /** CA-005-03. Campos nulos já são apontados pelo @NotNull. */
+    /** CA-005-03. Campos nulos já são apontados pelo @NotNull. Não aparece no JSON. */
+    @JsonIgnore
     @AssertTrue(message = "A soma dos pesos deve ser 100")
     public boolean isSomaCem() {
         if (preco == null || prazo == null || pagamento == null || marca == null) {

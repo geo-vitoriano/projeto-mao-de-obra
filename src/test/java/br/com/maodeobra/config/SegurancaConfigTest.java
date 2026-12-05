@@ -5,7 +5,10 @@ import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.webmvc.test.autoconfigure.WebMvcTest;
+import org.springframework.context.annotation.ComponentScan;
+import org.springframework.context.annotation.FilterType;
 import org.springframework.context.annotation.Import;
+import org.springframework.web.bind.annotation.RestController;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.oauth2.jose.jws.MacAlgorithm;
 import org.springframework.security.oauth2.jwt.JwsHeader;
@@ -29,10 +32,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 /**
  * Regras de acesso da API (spec 001) com tokens JWT reais.
- * Ainda não há controllers: uma requisição autorizada chega ao Spring MVC e recebe 404;
+ * Os controllers ficam de fora: uma requisição autorizada chega ao Spring MVC e recebe 404;
  * uma barrada pela segurança recebe 401 (sem login válido) ou 403 (sem permissão).
  */
-@WebMvcTest
+@WebMvcTest(excludeFilters = @ComponentScan.Filter(type = FilterType.ANNOTATION, classes = RestController.class))
 @Import({SegurancaConfig.class, JwtConfig.class})
 @TestPropertySource(properties = {
         "app.seguranca.jwt.segredo=" + SegurancaConfigTest.SEGREDO,
