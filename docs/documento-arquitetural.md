@@ -198,6 +198,8 @@ Em pull requests, o pipeline roda as etapas 1 a 5 e não publica nada. Na branch
 
 O workflow precisa de três secrets no GitHub: `SONAR_TOKEN`, `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN`.
 
+A imagem é publicada em `italo12346/mao-de-obra` no Docker Hub. O workflow está em `.github/workflows/ci-cd.yml`; a etapa do Sonar e os testes do Cypress entram quando o projeto no Sonar e o frontend existirem.
+
 ### Deploy na VPS por pull, sem SSH
 
 O GitHub Actions não acessa a VPS. Ele só publica as imagens aprovadas no Docker Hub com a tag `prod`, e a própria VPS busca as atualizações.

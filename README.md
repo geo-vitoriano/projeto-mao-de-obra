@@ -65,11 +65,28 @@ Fluxo de uma requisição: `controller` → `business` → `repository` → Post
    CREATE DATABASE maodeobra;
    ```
 2. Se o usuário/senha forem diferentes de `postgres`/`postgres`, defina as variáveis `DB_URL`, `DB_USERNAME` e `DB_PASSWORD`.
-3. Rode a aplicação:
+3. Defina `JWT_SEGREDO` com pelo menos 32 caracteres (obrigatório).
+4. Rode a aplicação:
    ```
    ./mvnw spring-boot:run      # Linux/macOS
    mvnw.cmd spring-boot:run    # Windows
    ```
+
+### Imagem Docker
+
+A cada push na `main`, o GitHub Actions ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)) testa o código, procura vulnerabilidades com o Trivy e publica a imagem `italo12346/mao-de-obra` no Docker Hub, com as tags `prod` e `sha-<commit>`.
+
+Para rodar a imagem:
+
+```
+docker run -p 8080:8080 \
+  -e DB_URL=jdbc:postgresql://<host>:5432/maodeobra \
+  -e DB_USERNAME=postgres -e DB_PASSWORD=<senha> \
+  -e JWT_SEGREDO=<segredo com 32+ caracteres> \
+  italo12346/mao-de-obra:prod
+```
+
+O health check fica em `/actuator/health`. Tokens e senhas nunca entram no repositório: o token do Docker Hub fica nos secrets `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN` do GitHub.
 
 ## Status
 
