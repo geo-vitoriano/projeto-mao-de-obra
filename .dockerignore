@@ -5,6 +5,7 @@ target/
 .vscode/
 *.iml
 docs/
+frontend/
 *.md
 .env
 .env.*

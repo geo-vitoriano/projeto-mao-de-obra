@@ -1,11 +1,11 @@
-# Sobe o protótipo completo (PostgreSQL + API) a partir da imagem publicada no Docker Hub.
+# Sobe o sistema completo na sua máquina: banco (PostgreSQL), backend (API) e frontend (Vue + Nginx).
 #
 #   1. copie .env.example para .env e ajuste os valores
-#   2. docker compose pull      (baixa a versão mais recente da imagem)
-#   3. docker compose up -d
-#   4. abra http://localhost:8080  (leva ao Swagger)
+#   2. docker compose pull         (baixa a versão mais recente da API no Docker Hub)
+#   3. docker compose up -d        (o frontend é construído localmente na primeira vez)
+#   4. abra http://localhost:8080  (ou a porta definida em WEB_PORTA)
 #
-# Para testar uma mudança local antes de publicar: docker compose up -d --build
+# Só o Nginx do frontend fica exposto; ele repassa /api e o Swagger para o backend (RNF-02).
 
 name: mao-de-obra
 
@@ -24,17 +24,14 @@ services:
       interval: 5s
       timeout: 5s
       retries: 12
-    # Sem "ports": o banco fica só na rede interna do Docker (RNF-02)
 
   api:
+    # Imagem publicada pelo GitHub Actions no Docker Hub (não é compilada aqui)
     image: italo12346/mao-de-obra:${TAG:-prod}
-    build: .
     restart: unless-stopped
     depends_on:
       db:
         condition: service_healthy
-    ports:
-      - "8080:8080"
     environment:
       DB_URL: jdbc:postgresql://db:5432/maodeobra
       DB_USERNAME: ${DB_USERNAME:-postgres}
@@ -43,8 +40,21 @@ services:
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_NOME: ${ADMIN_NOME:-Administrador}
       ADMIN_SENHA: ${ADMIN_SENHA:-}
-      CORS_ORIGENS: ${CORS_ORIGENS:-}
       SWAGGER_HABILITADO: ${SWAGGER_HABILITADO:-true}
+
+  web:
+    # Construído a partir de ./frontend a cada "up" (ainda não publicado no Docker Hub).
+    # "pull_policy: build" faz o "docker compose pull" ignorar este serviço; o cache torna o build rápido.
+    image: mao-de-obra-frontend:local
+    build: ./frontend
+    pull_policy: build
+    restart: unless-stopped
+    depends_on:
+      api:
+        condition: service_healthy
+    ports:
+      # Porta no seu computador (WEB_PORTA no .env; padrão 8080) → Nginx
+      - "${WEB_PORTA:-8080}:80"
 
 volumes:
   dados-postgres:

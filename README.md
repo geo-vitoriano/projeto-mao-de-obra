@@ -60,24 +60,32 @@ Fluxo de uma requisição: `controller` → `business` → `repository` → Post
 
 ### Ver o protótipo (Docker Compose)
 
-Sobe o PostgreSQL e a API a partir da imagem publicada no Docker Hub. Precisa só do Docker Desktop.
+Sobe o sistema completo: **banco** (PostgreSQL), **backend** (imagem `italo12346/mao-de-obra:prod` do Docker Hub) e **frontend** (Vue.js + Nginx, pasta `frontend/`). Precisa só do Docker Desktop.
 
-1. Copie o modelo de configuração e troque os valores (senha do banco, segredo JWT e admin inicial):
+1. Copie o modelo de configuração e troque os valores (senha do banco, segredo JWT, admin inicial e, se a 8080 estiver ocupada, `WEB_PORTA`):
    ```
    copy .env.example .env        # Windows
    cp .env.example .env          # Linux/macOS
    ```
-2. Baixe a imagem mais recente e suba:
+2. Baixe a versão mais recente do backend e suba tudo:
    ```
    docker compose pull
    docker compose up -d
    ```
-3. Abra **http://localhost:8080**: a página leva ao Swagger, onde dá para usar toda a API pelo navegador.
-4. Faça login em `POST /api/auth/login` com o `ADMIN_EMAIL` e a `ADMIN_SENHA` do `.env`, copie o `accessToken` e cole no botão **Authorize**.
+3. Abra **http://localhost:8080** (ou a porta de `WEB_PORTA`) e entre com o `ADMIN_EMAIL` e a `ADMIN_SENHA` do `.env`.
 
-Roteiro de teste: como admin, cadastre uma região e empresas; cadastre um cliente em `POST /api/auth/cadastro`; como cliente, crie uma cotação; como admin, registre propostas nela; como cliente, veja o ranking, o dashboard e escolha uma proposta.
+Roteiro de teste:
+1. **Admin:** em *Regiões*, cadastre uma cidade; em *Empresas*, cadastre pelo menos 2 empresas nessa região.
+2. **Cliente:** saia, clique em *Criar conta de cliente* e crie uma cotação na região.
+3. **Admin:** em *Cotações*, abra a cotação e registre as propostas das empresas.
+4. **Cliente:** abra a cotação, veja o ranking, os gráficos e escolha uma empresa (os contatos aparecem depois da escolha).
+5. **Admin:** veja o *Dashboard*.
 
-Comandos úteis: `docker compose logs -f api` (logs), `docker compose down` (para, mantendo os dados), `docker compose down -v` (para e apaga os dados).
+A documentação da API (Swagger) fica em `/swagger-ui.html`, no mesmo endereço.
+
+Comandos úteis: `docker compose logs -f api` (logs do backend), `docker compose up -d --build web` (depois de mudar o frontend), `docker compose down` (para, mantendo os dados), `docker compose down -v` (para e apaga os dados).
+
+Para desenvolver o frontend com recarga automática: com o compose no ar, `cd frontend && npm install && npm run dev` e abra http://localhost:5173.
 
 ### Como executar sem Docker
 
