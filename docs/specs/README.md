@@ -15,6 +15,7 @@ As specs descrevem **o que** cada funcionalidade faz e como saber se está pront
 | [007](007-dashboards.md) | Dashboards de apoio à decisão | Média |
 | [008](008-notificacoes-assincronas.md) | Notificações e processamento assíncrono | Média |
 | [009](009-requisitos-nao-funcionais.md) | Requisitos não funcionais | Alta |
+| [010](010-interface-frontend.md) | Interface frontend (Design System e UX) | Alta |
 
 Ordem sugerida de implementação: 001 → 002 → 003 → 004 → 005 → 006 → 008 → 007. A spec 009 vale para todas.
 

@@ -1,0 +1,13 @@
+{
+  "name": "mao-de-obra-e2e",
+  "private": true,
+  "version": "1.0.0",
+  "description": "Testes end-to-end (Cypress) do fluxo principal do sistema Mão de Obra",
+  "scripts": {
+    "test": "cypress run",
+    "test:open": "cypress open"
+  },
+  "devDependencies": {
+    "cypress": "^14.2.0"
+  }
+}

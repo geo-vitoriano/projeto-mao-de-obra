@@ -1,33 +1,34 @@
 import { Chart } from 'chart.js/auto'
 import { moeda, rotulos } from './formatos'
 
-// Paleta categórica validada (skill dataviz, references/palette.md), sempre na mesma ordem.
-// A cor acompanha a entidade (material, mão de obra, situação), nunca a posição no ranking.
+// Paleta alinhada ao Design System (spec 010): Teal, Âmbar, Esmeralda, Rose e Slate.
 export const CORES = {
-  serie1: '#257de0',
-  serie2: '#f47230',
-  serie3: '#00b894',
-  serie4: '#f2a600',
-  neutra: '#a3a3a3',
-  grade: '#e9ecef',
-  eixo: '#666666',
+  teal: '#0d9488',
+  amber: '#d97706',
+  emerald: '#059669',
+  rose: '#e11d48',
+  slate: '#64748b',
+  neutra: '#94a3b8',
+  grade: '#e2e8f0',
+  eixo: '#475569',
   superficie: '#ffffff'
 }
 
 Chart.defaults.color = CORES.eixo
 Chart.defaults.borderColor = CORES.grade
-Chart.defaults.font.family = "system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
+Chart.defaults.font.family = "'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif"
 Chart.defaults.maintainAspectRatio = false
 Chart.defaults.plugins.legend.labels.boxWidth = 12
 Chart.defaults.plugins.legend.labels.boxHeight = 12
+Chart.defaults.plugins.legend.labels.usePointStyle = true
+Chart.defaults.plugins.legend.labels.pointStyle = 'circle'
 Chart.defaults.plugins.legend.position = 'top'
 Chart.defaults.plugins.legend.align = 'start'
 
 const moedaCompacta = (v) =>
   new Intl.NumberFormat('pt-BR', { style: 'currency', currency: 'BRL', notation: 'compact', maximumFractionDigits: 1 }).format(v)
 
-// Barras finas, pontas arredondadas e 2px de separação na cor da superfície entre segmentos
-const barra = { borderRadius: 4, borderColor: CORES.superficie, borderWidth: 2, maxBarThickness: 40 }
+const barra = { borderRadius: 6, borderColor: CORES.superficie, borderWidth: 2, maxBarThickness: 38 }
 
 const rotuloProposta = (i) => `${i.posicao}º ${i.empresa}`
 
@@ -38,8 +39,8 @@ export function configPrecos(itens) {
     data: {
       labels: itens.map(rotuloProposta),
       datasets: [
-        { label: 'Material', data: itens.map((i) => i.precoMaterial), backgroundColor: CORES.serie1, ...barra },
-        { label: 'Mão de obra', data: itens.map((i) => i.precoMaoDeObra), backgroundColor: CORES.serie2, ...barra }
+        { label: 'Material', data: itens.map((i) => i.precoMaterial), backgroundColor: CORES.teal, ...barra },
+        { label: 'Mão de obra', data: itens.map((i) => i.precoMaoDeObra), backgroundColor: CORES.amber, ...barra }
       ]
     },
     options: {
@@ -63,12 +64,12 @@ export function configPrecos(itens) {
 /** RF-007-04: preço × prazo, um ponto por proposta; recomendadas em destaque. */
 export function configDispersao(itens) {
   const ponto = (i) => ({ x: i.prazoDias, y: i.precoTotal, empresa: i.empresa })
-  const comum = { pointRadius: 7, pointHoverRadius: 9, borderColor: CORES.superficie, borderWidth: 2 }
+  const comum = { pointRadius: 8, pointHoverRadius: 10, borderColor: CORES.superficie, borderWidth: 2 }
   return {
     type: 'scatter',
     data: {
       datasets: [
-        { label: 'Recomendadas', data: itens.filter((i) => i.recomendada).map(ponto), backgroundColor: CORES.serie1, ...comum },
+        { label: 'Recomendadas', data: itens.filter((i) => i.recomendada).map(ponto), backgroundColor: CORES.emerald, ...comum },
         { label: 'Demais propostas', data: itens.filter((i) => !i.recomendada).map(ponto), backgroundColor: CORES.neutra, ...comum }
       ]
     },
@@ -92,7 +93,14 @@ export function configNotas(itens) {
     type: 'bar',
     data: {
       labels: itens.map(rotuloProposta),
-      datasets: [{ label: 'Nota final', data: itens.map((i) => i.notaFinal), backgroundColor: CORES.serie1, ...barra }]
+      datasets: [
+        {
+          label: 'Nota final',
+          data: itens.map((i) => i.notaFinal),
+          backgroundColor: itens.map((i) => (i.recomendada ? CORES.emerald : CORES.teal)),
+          ...barra
+        }
+      ]
     },
     options: {
       indexAxis: 'y',
@@ -111,7 +119,7 @@ export function configNotas(itens) {
 /** RF-007-07: cotações por mês, empilhadas por situação. */
 export function configCotacoesPorMes(meses) {
   const situacoes = ['ABERTA', 'CONCLUIDA', 'CANCELADA', 'EXPIRADA']
-  const cores = [CORES.serie1, CORES.serie2, CORES.serie3, CORES.serie4]
+  const cores = [CORES.amber, CORES.emerald, CORES.rose, CORES.slate]
   const rotuloMes = (m) => {
     const [ano, mes] = m.split('-')
     return new Date(Number(ano), Number(mes) - 1, 1).toLocaleDateString('pt-BR', { month: 'short', year: 'numeric' })

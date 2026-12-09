@@ -37,7 +37,7 @@ O sistema cota o serviço junto a várias empresas e, com base em uma regra de e
 Aplicação **monolítica**. A arquitetura completa (camadas, containers, fila, CI/CD e hospedagem) está em [docs/documento-arquitetural.md](docs/documento-arquitetural.md). As especificações funcionais estão em [docs/specs](docs/specs/README.md).
 
 - **Backend:** Java 21, Spring Boot 4, Spring Security (JWT), Spring Data JPA
-- **Frontend:** Vue.js 3, Vite, Vue Router, Chart.js, servido pelo Nginx
+- **Frontend:** Vue.js 3, Vite, Vue Router, Tailwind CSS v4, Lucide Icons, Chart.js, servido pelo Nginx
 - **Banco de dados:** PostgreSQL 17
 - **Build:** Maven (wrapper `mvnw` incluído) e npm
 - **CI/CD:** GitHub Actions, Trivy e Docker Hub
@@ -47,8 +47,11 @@ Aplicação **monolítica**. A arquitetura completa (camadas, containers, fila, 
 ```
 projeto-mao-de-obra/
 ├── src/                  # Backend (Spring Boot)
-├── frontend/             # Frontend (Vue.js + Nginx)
-├── docs/                 # Documento arquitetural e specs
+├── frontend/             # Frontend (Vue.js + Tailwind CSS v4 + Nginx)
+├── e2e/                  # Testes end-to-end (Cypress)
+├── scripts/              # Script de massa de dados sintéticos (demo)
+├── docs/                 # Documento arquitetural e specs (001 a 010)
+├── AGENTS.md             # Regras e convenções para agentes de IA
 ├── .github/workflows/    # Pipeline de CI/CD
 ├── Dockerfile            # Imagem do backend
 ├── docker-compose.yml    # Sistema completo local: banco, backend e frontend
@@ -100,6 +103,26 @@ A documentação da API (Swagger) fica em `/swagger-ui.html`, no mesmo endereço
 Comandos úteis: `docker compose logs -f api` (logs do backend), `docker compose up -d --build web` (depois de mudar o frontend), `docker compose down` (para, mantendo os dados), `docker compose down -v` (para e apaga os dados).
 
 Para desenvolver o frontend com recarga automática: com o compose no ar, `cd frontend && npm install && npm run dev` e abra http://localhost:5173.
+
+### Dados sintéticos para demonstração
+
+Com o sistema rodando em `http://localhost:8080`, popule regiões, 3 empresas sintéticas, 1 cliente demo (`cliente.demo@maodeobra.com` / `Cliente1234`) e 1 cotação aberta com 3 propostas prontas para comparação:
+
+```
+node scripts/seed-demo.mjs
+```
+
+### Testes end-to-end (Cypress)
+
+Com o sistema no ar e o seed executado:
+
+```
+cd e2e
+npm install
+npm test
+```
+
+Para abrir a interface visual do Cypress: `npm --prefix e2e run test:open`.
 
 ### Como executar sem Docker
 
