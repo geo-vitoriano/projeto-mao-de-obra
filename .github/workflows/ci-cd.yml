@@ -100,6 +100,9 @@ jobs:
         with:
           context: .
           load: true
+          pull: true
+          build-args: |
+            APK_CACHE_BUST=${{ github.run_id }}
           tags: ${{ steps.meta.outputs.tags }}
           labels: ${{ steps.meta.outputs.labels }}
           cache-from: type=gha
