@@ -21,6 +21,7 @@ FROM eclipse-temurin:21-jre-alpine
 WORKDIR /app
 
 # Aplica as correções de segurança do Alpine publicadas depois da imagem base (o Trivy barra HIGH/CRITICAL)
+ARG APK_CACHE_BUST=1
 RUN apk upgrade --no-cache \
     && addgroup -S app && adduser -S app -G app
 
