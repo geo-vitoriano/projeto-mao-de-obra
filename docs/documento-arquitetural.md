@@ -126,6 +126,7 @@ A fila entra só onde há trabalho que o usuário não precisa esperar. Criar a 
 | Build | Maven | Compilação, testes e empacotamento do JAR |
 | Análise estática | SonarQube / SonarCloud | Qualidade do código, cobertura de testes e code smells |
 | Testes end-to-end | Cypress | Testes dos fluxos do usuário pelo navegador |
+| Segurança (SAST) | Semgrep | Falhas de segurança no código Java, JavaScript, Dockerfile e workflows (injeção, segredos no código, configurações fracas) |
 | Segurança | Trivy | Vulnerabilidades nas dependências e nas imagens Docker |
 | CI/CD | GitHub Actions | Pipeline de build, testes, análise e publicação |
 | Registro de imagens | Docker Hub | Armazena as imagens do frontend e do backend |
@@ -169,13 +170,13 @@ Os valores em dinheiro usam `NUMERIC(12,2)` no PostgreSQL e `BigDecimal` no Java
 
 ## 8. Pipeline de CI/CD
 
-O pipeline roda no GitHub Actions. Ele só publica no Docker Hub as imagens do frontend e do backend que passaram pelo Sonar, pelo Cypress e pelo Trivy.
+O pipeline roda no GitHub Actions. Ele só publica no Docker Hub as imagens do frontend e do backend que passaram pelo Sonar, pelo Semgrep, pelo Cypress e pelo Trivy.
 
 ```mermaid
 flowchart TB
     subgraph Q["Qualidade · em todo push e pull request"]
         direction LR
-        S1["1. Build e testes<br/>Maven compila o projeto<br/>e roda os testes unitários"] --> S2["2. Análise estática<br/>SonarQube: quality gate<br/>bugs, cobertura e smells"] --> S3["3. Testes end-to-end<br/>Cypress testa os fluxos<br/>do usuário no navegador"]
+        S1["1. Build e testes<br/>Maven compila o projeto<br/>e roda os testes unitários"] --> S2["2. Análise estática<br/>SonarQube: quality gate<br/>Semgrep: SAST de segurança"] --> S3["3. Testes end-to-end<br/>Cypress testa os fluxos<br/>do usuário no navegador"]
     end
     subgraph I["Imagem Docker · segurança e publicação"]
         direction LR
@@ -194,6 +195,7 @@ Em pull requests, o pipeline roda as etapas 1 a 5 e não publica nada. Na branch
 | --- | --- |
 | SonarQube | Quality gate aprovado |
 | Cypress | Todos os testes end-to-end passam |
+| Semgrep | Nenhum achado de severidade alta (ERROR) nas regras `p/java`, `p/javascript`, `p/secrets`, `p/dockerfile` e `p/github-actions` |
 | Trivy | Nenhuma vulnerabilidade de severidade alta ou crítica (recomendação inicial) |
 
 O workflow precisa de três secrets no GitHub: `SONAR_TOKEN`, `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN`.

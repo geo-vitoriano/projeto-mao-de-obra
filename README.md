@@ -40,7 +40,7 @@ Aplicação **monolítica**. A arquitetura completa (camadas, containers, fila, 
 - **Frontend:** Vue.js 3, Vite, Vue Router, Chart.js, servido pelo Nginx
 - **Banco de dados:** PostgreSQL 17
 - **Build:** Maven (wrapper `mvnw` incluído) e npm
-- **CI/CD:** GitHub Actions, Trivy e Docker Hub
+- **CI/CD:** GitHub Actions, Semgrep (SAST), Trivy e Docker Hub
 
 ### Estrutura do repositório
 
@@ -117,7 +117,7 @@ Para desenvolver o frontend com recarga automática: com o compose no ar, `cd fr
 
 ### Imagem Docker
 
-A cada push na `main`, o GitHub Actions ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)) testa o código, procura vulnerabilidades com o Trivy e publica a imagem `italo12346/mao-de-obra` no Docker Hub, com as tags `prod` e `sha-<commit>`.
+A cada push na `main`, o GitHub Actions ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)) testa o código, analisa a segurança do código com o Semgrep, procura vulnerabilidades com o Trivy e publica a imagem `italo12346/mao-de-obra` no Docker Hub, com as tags `prod` e `sha-<commit>`.
 
 Para rodar a imagem:
 
@@ -140,7 +140,7 @@ Protótipo funcional, rodando localmente com `docker compose`.
 | Backend: autenticação, regiões, empresas, cotações, propostas, regra de indicação, escolha e dashboards (specs 001 a 007) | Pronto |
 | Frontend: telas do cliente e do administrador | Pronto |
 | Swagger e admin inicial | Pronto |
-| Pipeline: testes com PostgreSQL, Trivy e publicação da imagem do backend no Docker Hub | Pronto |
+| Pipeline: testes com PostgreSQL, SAST com o Semgrep, Trivy e publicação da imagem do backend no Docker Hub | Pronto |
 | Migrações do banco com Flyway (hoje o Hibernate cria as tabelas) | A fazer |
 | Mensageria com RabbitMQ: avisos por e-mail e expiração automática das cotações (spec 008) | A fazer |
 | Publicação da imagem do frontend no Docker Hub | A fazer |

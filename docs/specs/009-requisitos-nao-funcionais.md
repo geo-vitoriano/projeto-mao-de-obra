@@ -12,6 +12,7 @@ Valem para todas as specs. Derivam das boas práticas e do pipeline do [document
 | RNF-04 | Nenhuma senha, token ou chave no repositório. Configuração por variáveis de ambiente (`.env` fora do Git). |
 | RNF-05 | Entradas validadas no backend (Bean Validation) e consultas só por JPA/parâmetros, sem SQL montado com texto do usuário. |
 | RNF-06 | O pipeline falha se o Trivy encontrar vulnerabilidade de severidade alta ou crítica nas dependências ou nas imagens. |
+| RNF-27 | O pipeline falha se o Semgrep (SAST) encontrar um achado de severidade alta no código. |
 | RNF-07 | Cabeçalhos de segurança no Nginx: HSTS, `X-Content-Type-Options`, `X-Frame-Options` e Content-Security-Policy. |
 | RNF-08 | Dados pessoais tratados conforme a LGPD: só o necessário é coletado e o usuário pode pedir a exclusão da conta. |
 
