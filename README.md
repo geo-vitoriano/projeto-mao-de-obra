@@ -37,7 +37,7 @@ O sistema cota o serviço junto a várias empresas e, com base em uma regra de e
 Aplicação **monolítica**. A arquitetura completa (camadas, containers, fila, CI/CD e hospedagem) está em [docs/documento-arquitetural.md](docs/documento-arquitetural.md). As especificações funcionais estão em [docs/specs](docs/specs/README.md).
 
 - **Backend:** Java 21, Spring Boot 4, Spring Security (JWT), Spring Data JPA
-- **Frontend:** Vue.js 3, Vite, Vue Router, Chart.js, servido pelo Nginx
+- **Frontend:** Vue.js 3, Vite, Vue Router, Tailwind CSS v4, Lucide Icons, Chart.js, servido pelo Nginx
 - **Banco de dados:** PostgreSQL 17
 - **Build:** Maven (wrapper `mvnw` incluído) e npm
 - **CI/CD:** GitHub Actions, Semgrep (SAST), Trivy e Docker Hub
@@ -47,8 +47,11 @@ Aplicação **monolítica**. A arquitetura completa (camadas, containers, fila, 
 ```
 projeto-mao-de-obra/
 ├── src/                  # Backend (Spring Boot)
-├── frontend/             # Frontend (Vue.js + Nginx)
-├── docs/                 # Documento arquitetural e specs
+├── frontend/             # Frontend (Vue.js + Tailwind CSS v4 + Nginx)
+├── e2e/                  # Testes end-to-end (Cypress)
+├── scripts/              # Script de massa de dados sintéticos (demo)
+├── docs/                 # Documento arquitetural e specs (001 a 010)
+├── AGENTS.md             # Regras e convenções para agentes de IA
 ├── .github/workflows/    # Pipeline de CI/CD
 ├── Dockerfile            # Imagem do backend
 ├── docker-compose.yml    # Banco, backend, frontend e proxy para os dois ambientes
@@ -101,33 +104,25 @@ Comandos úteis: `docker compose logs -f api` (logs do backend), `docker compose
 
 Para desenvolver o frontend com recarga automática: com o compose no ar, `cd frontend && npm install && npm run dev` e abra http://localhost:5173.
 
-### Deploy em uma VPS Hostinger
+### Dados sintéticos para demonstração
 
-O deploy de produção usa as imagens do backend (`italo12346/mao-de-obra`) e do frontend (`italo12346/mao-de-obra-frontend`) publicadas no Docker Hub. O Caddy recebe o tráfego nas portas 80/443, emite e renova o HTTPS automaticamente; PostgreSQL e API ficam somente na rede interna do Docker.
+Com o sistema rodando em `http://localhost:8080`, popule regiões, 3 empresas sintéticas, 1 cliente demo (`cliente.demo@maodeobra.com` / `Cliente1234`) e 1 cotação aberta com 3 propostas prontas para comparação:
 
-Na VPS Ubuntu, instale Docker Engine com o plugin Docker Compose, libere as portas TCP 80 e 443 no firewall da Hostinger e confirme que o domínio aponta para o IPv4 público da VPS. O domínio inicial `srv2132635.hstgr.cloud` já está preenchido no modelo; se não resolver para o IP da VPS, use um domínio próprio apontado para ela.
-
-O mesmo `docker-compose.yml` serve nos dois ambientes. O `.env` local seleciona o build do frontend e não ativa o proxy. O `.env.production` seleciona as imagens publicadas, ativa o perfil `prod` (Caddy/HTTPS) e mantém os volumes de produção.
-
-```sh
-git clone https://github.com/geo-vitoriano/projeto-mao-de-obra.git
-cd projeto-mao-de-obra
-cp .env.production.example .env.production
-nano .env.production
+```
+node scripts/seed-demo.mjs
 ```
 
-Edite `.env.production` e substitua todos os valores `SUBSTITUA_...` por segredos únicos. Gere os segredos do banco e JWT com `openssl rand -hex 32`; escolha também uma senha forte para o administrador inicial.
+### Testes end-to-end (Cypress)
 
-```sh
-docker compose --env-file .env.production config
-docker compose --env-file .env.production pull
-docker compose --env-file .env.production up -d
-docker compose --env-file .env.production ps
+Com o sistema no ar e o seed executado:
+
+```
+cd e2e
+npm install
+npm test
 ```
 
-Depois, acesse `https://srv2132635.hstgr.cloud` (ou o domínio configurado) e entre com o `ADMIN_EMAIL` e `ADMIN_SENHA`. Após publicar novas imagens na branch `main`, execute na VPS `git pull` e repita os comandos `pull` e `up -d` acima. Veja os logs com `docker compose --env-file .env.production logs -f`.
-
-O volume `dados-postgres` preserva o banco entre atualizações. **Não use `docker compose down -v` em produção**, pois isso apaga o banco e os certificados do proxy. Configure backups externos do PostgreSQL antes de usar dados reais. O Swagger fica desativado em produção.
+Para abrir a interface visual do Cypress: `npm --prefix e2e run test:open`.
 
 ### Como executar sem Docker
 
