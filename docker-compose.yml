@@ -1,13 +1,7 @@
-# Sobe o sistema completo na sua máquina: banco (PostgreSQL), backend (API) e frontend (Vue + Nginx).
-#
-#   1. copie .env.example para .env e ajuste os valores
-#   2. docker compose pull         (baixa a versão mais recente da API no Docker Hub)
-#   3. docker compose up -d        (o frontend é construído localmente na primeira vez)
-#   4. abra http://localhost:8080  (ou a porta definida em WEB_PORTA)
-#
-# Só o Nginx do frontend fica exposto; ele repassa /api e o Swagger para o backend (RNF-02).
-
-name: mao-de-obra
+# Compose único para desenvolvimento e produção.
+# Copie .env.example para .env para desenvolvimento, ou use .env.production na VPS.
+# No perfil prod, o frontend é puxado do Docker Hub e o Caddy publica HTTPS.
+name: ${COMPOSE_PROJECT_NAME:-mao-de-obra}
 
 services:
   db:
@@ -16,7 +10,7 @@ services:
     environment:
       POSTGRES_DB: maodeobra
       POSTGRES_USER: ${DB_USERNAME:-postgres}
-      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo .env}
+      POSTGRES_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo de ambiente}
     volumes:
       - dados-postgres:/var/lib/postgresql/data
     healthcheck:
@@ -35,26 +29,44 @@ services:
     environment:
       DB_URL: jdbc:postgresql://db:5432/maodeobra
       DB_USERNAME: ${DB_USERNAME:-postgres}
-      DB_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo .env}
-      JWT_SEGREDO: ${JWT_SEGREDO:?Defina JWT_SEGREDO no arquivo .env}
+      DB_PASSWORD: ${DB_PASSWORD:?Defina DB_PASSWORD no arquivo de ambiente}
+      JWT_SEGREDO: ${JWT_SEGREDO:?Defina JWT_SEGREDO no arquivo de ambiente}
       ADMIN_EMAIL: ${ADMIN_EMAIL:-}
       ADMIN_NOME: ${ADMIN_NOME:-Administrador}
       ADMIN_SENHA: ${ADMIN_SENHA:-}
       SWAGGER_HABILITADO: ${SWAGGER_HABILITADO:-true}
+      SPRING_JPA_SHOW_SQL: ${SPRING_JPA_SHOW_SQL:-true}
 
   web:
-    # Construído a partir de ./frontend a cada "up" (ainda não publicado no Docker Hub).
-    # "pull_policy: build" faz o "docker compose pull" ignorar este serviço; o cache torna o build rápido.
-    image: mao-de-obra-frontend:local
-    build: ./frontend
-    pull_policy: build
+    image: ${FRONTEND_IMAGE:-mao-de-obra-frontend:local}
+    build:
+      context: ./frontend
+    pull_policy: ${FRONTEND_PULL_POLICY:-build}
     restart: unless-stopped
     depends_on:
       api:
         condition: service_healthy
     ports:
-      # Porta no seu computador (WEB_PORTA no .env; padrão 8080) → Nginx
       - "${WEB_PORTA:-8080}:80"
+
+  proxy:
+    image: caddy:2-alpine
+    profiles: ["prod"]
+    restart: unless-stopped
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN:-localhost}
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - dados-caddy:/data
+      - config-caddy:/config
+    depends_on:
+      web:
+        condition: service_healthy
 
 volumes:
   dados-postgres:
+  dados-caddy:
+  config-caddy:
