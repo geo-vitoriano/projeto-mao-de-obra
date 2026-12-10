@@ -52,7 +52,8 @@ flowchart TB
 
     subgraph VPS["VPS Hostinger · Docker Compose"]
         subgraph APRES["Apresentação · porta de entrada"]
-            FE["Frontend · Nginx + Vue.js<br/>HTTPS e arquivos do Vue<br/>proxy /api · portas 80 e 443"]
+            FE["Frontend · Nginx + Vue.js<br/>arquivos do Vue e proxy /api"]
+            PX["Caddy<br/>HTTPS · portas 80 e 443"]
         end
         subgraph APP["Aplicação · regras de negócio"]
             BE["Backend · Spring Boot (API)<br/>REST, regras e indicação<br/>publica eventos na fila"]
@@ -66,7 +67,8 @@ flowchart TB
         end
     end
 
-    U -- "HTTPS" --> FE
+    U -- "HTTPS" --> PX
+    PX --> FE
     FE -- "/api" --> BE
     BE -- "publica" --> MQ
     MQ -- "consome" --> WK
@@ -79,7 +81,7 @@ Só o Nginx recebe tráfego da internet. O backend, o worker, o RabbitMQ e o Pos
 
 | Camada | Container | Responsabilidade |
 | --- | --- | --- |
-| Apresentação | Frontend (Nginx + Vue.js) | Termina o HTTPS, entrega os arquivos do Vue e repassa as chamadas `/api` ao backend |
+| Apresentação | Caddy + Frontend (Nginx + Vue.js) | Caddy termina o HTTPS; Nginx entrega o Vue e repassa `/api` ao backend |
 | Aplicação | Backend (Spring Boot) | API REST, validação, regras de negócio e regra de indicação; publica eventos na fila |
 | Aplicação | Worker (Spring Boot) | Mesma imagem do backend com o perfil `worker`; consome a fila e faz o trabalho demorado: notificações e consolidação dos dashboards |
 | Mensageria | RabbitMQ | Desacopla a API das tarefas assíncronas; guarda as mensagens até o worker processá-las |
@@ -99,9 +101,9 @@ Por que monólito: o projeto tem uma equipe pequena e um domínio único (cotaç
 
 | Prática | Como fica na solução |
 | --- | --- |
-| Um container por responsabilidade | Frontend, backend, worker, RabbitMQ e PostgreSQL definidos num único `docker-compose.yml` |
-| Uma só porta de entrada | O Nginx publica as portas 80 e 443; os demais containers ficam na rede interna |
-| HTTPS | Certificado gratuito do Let's Encrypt no Nginx, com renovação automática |
+| Um container por responsabilidade | Serviços dos dois ambientes no `docker-compose.yml`, configurados pelos arquivos de ambiente e pelo perfil de produção |
+| Uma só porta de entrada | O Caddy publica as portas 80 e 443; os demais containers ficam na rede interna |
+| HTTPS | Certificado gratuito do Let's Encrypt no Caddy, com renovação automática |
 | Backend sem estado | Autenticação por token (JWT), sem sessão no servidor; permite subir mais instâncias do backend |
 | Processamento assíncrono | Tarefas demoradas vão para o RabbitMQ e o worker as executa; a API responde rápido ao usuário |
 | Mensagens confiáveis | Filas duráveis, confirmação de processamento (ack) e fila de mensagens com erro (dead letter queue) |
@@ -118,7 +120,7 @@ A fila entra só onde há trabalho que o usuário não precisa esperar. Criar a 
 | Camada | Tecnologia | Papel |
 | --- | --- | --- |
 | Frontend (View) | Vue.js | Telas de cotação, lista de propostas e dashboards |
-| Servidor web | Nginx | HTTPS, arquivos estáticos do Vue e proxy reverso para a API |
+| Servidor web | Caddy + Nginx | Caddy gerencia HTTPS; Nginx serve o Vue e faz proxy reverso para a API |
 | Backend | Java 21 + Spring Boot | API REST, regras de negócio e regra de indicação |
 | Persistência | Spring Data JPA + Flyway | Acesso ao banco e migrações versionadas do esquema |
 | Banco de dados | PostgreSQL | Empresas, cotações, propostas e escolhas |
@@ -126,6 +128,7 @@ A fila entra só onde há trabalho que o usuário não precisa esperar. Criar a 
 | Build | Maven | Compilação, testes e empacotamento do JAR |
 | Análise estática | SonarQube / SonarCloud | Qualidade do código, cobertura de testes e code smells |
 | Testes end-to-end | Cypress | Testes dos fluxos do usuário pelo navegador |
+| Segurança (SAST) | Semgrep | Falhas de segurança no código Java, JavaScript, Dockerfile e workflows (injeção, segredos no código, configurações fracas) |
 | Segurança | Trivy | Vulnerabilidades nas dependências e nas imagens Docker |
 | CI/CD | GitHub Actions | Pipeline de build, testes, análise e publicação |
 | Registro de imagens | Docker Hub | Armazena as imagens do frontend e do backend |
@@ -169,36 +172,34 @@ Os valores em dinheiro usam `NUMERIC(12,2)` no PostgreSQL e `BigDecimal` no Java
 
 ## 8. Pipeline de CI/CD
 
-O pipeline roda no GitHub Actions. Ele só publica no Docker Hub as imagens do frontend e do backend que passaram pelo Sonar, pelo Cypress e pelo Trivy.
+O pipeline roda no GitHub Actions: executa os testes do backend e o build do frontend, analisa o código com Semgrep, constrói as imagens e procura vulnerabilidades com Trivy. Só publica as imagens aprovadas no Docker Hub em pushes na branch `main`.
 
 ```mermaid
 flowchart TB
     subgraph Q["Qualidade · em todo push e pull request"]
         direction LR
-        S1["1. Build e testes<br/>Maven compila o projeto<br/>e roda os testes unitários"] --> S2["2. Análise estática<br/>SonarQube: quality gate<br/>bugs, cobertura e smells"] --> S3["3. Testes end-to-end<br/>Cypress testa os fluxos<br/>do usuário no navegador"]
+        S1["1. Build e testes<br/>Maven + PostgreSQL<br/>e build npm do frontend"] --> S2["2. Análise estática<br/>Semgrep: SAST de segurança"]
     end
     subgraph I["Imagem Docker · segurança e publicação"]
-        direction LR
-        S4["4. Build das imagens<br/>Dockerfiles geram as imagens<br/>do frontend e do backend"] --> S5["5. Scan de segurança<br/>Trivy procura falhas nas<br/>dependências e nas imagens"] --> S6["6. Publicação (CD)<br/>push da tag prod no Docker Hub,<br/>só na branch main"]
+        S3["3. Build das imagens<br/>Dockerfiles geram as imagens<br/>do frontend e do backend"] --> S4["4. Scan de segurança<br/>Trivy procura falhas nas<br/>duas imagens"] --> S5["5. Publicação (CD)<br/>tags prod e sha no Docker Hub,<br/>só na branch main"]
     end
     subgraph P["Produção · VPS Hostinger, sem porta SSH aberta"]
-        S7["7. Deploy por pull<br/>timer a cada 5 minutos"]
+        S6["6. Deploy por pull<br/>timer a cada 5 minutos"]
     end
-    S3 --> S4
-    S6 -- "a VPS busca a imagem" --> S7
+    S2 --> S3
+    S5 -- "a VPS busca as imagens" --> S6
 ```
 
-Em pull requests, o pipeline roda as etapas 1 a 5 e não publica nada. Na branch `main`, ele roda as etapas 1 a 6, e a VPS faz a etapa 7 sozinha.
+Em pull requests, o pipeline roda as etapas 1 a 4 e não publica nada. Na branch `main`, ele roda as etapas 1 a 5, e a VPS faz a etapa 6 sozinha.
 
 | Ferramenta | Critério para o pipeline passar |
 | --- | --- |
-| SonarQube | Quality gate aprovado |
-| Cypress | Todos os testes end-to-end passam |
-| Trivy | Nenhuma vulnerabilidade de severidade alta ou crítica (recomendação inicial) |
+| Semgrep | Nenhum achado de severidade alta (ERROR) nas regras `p/java`, `p/javascript`, `p/secrets`, `p/dockerfile` e `p/github-actions` |
+| Trivy | Nenhuma vulnerabilidade corrigível de severidade alta ou crítica nas imagens (achados sem correção disponível são ignorados) |
 
-O workflow precisa de três secrets no GitHub: `SONAR_TOKEN`, `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN`.
+O workflow precisa dos secrets `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN` no GitHub; o token precisa de permissão de escrita nos dois repositórios de imagem. Sonar e Cypress ainda não estão configurados no pipeline atual.
 
-A imagem é publicada em `italo12346/mao-de-obra` no Docker Hub. O workflow está em `.github/workflows/ci-cd.yml`; a etapa do Sonar e os testes do Cypress entram quando o projeto no Sonar e o frontend existirem.
+As imagens do backend e do frontend são publicadas, com as tags `prod` e `sha-<commit>`, respectivamente em `italo12346/mao-de-obra` e `italo12346/mao-de-obra-frontend` no Docker Hub. O workflow está em `.github/workflows/ci-cd.yml`.
 
 ### Deploy na VPS por pull, sem SSH
 
@@ -241,7 +242,7 @@ O GitHub Actions não acessa a VPS. Ele só publica as imagens aprovadas no Dock
 - [ ] Definir como empresas e propostas são cadastradas
 - [ ] Criar as entidades, os repositórios e as migrações Flyway do modelo de dados
 - [ ] Criar o projeto Vue.js e o Dockerfile do frontend com Nginx
-- [ ] Criar o Dockerfile do backend e o `docker-compose.yml` com os cinco containers e a rede interna
+- [x] Criar os Dockerfiles e os Compose base/overrides para banco, backend, frontend e proxy HTTPS
 - [ ] Configurar o RabbitMQ: filas, dead letter queue e o perfil `worker`
 - [ ] Criar o workflow do GitHub Actions, publicando as imagens com a tag `prod` só na branch `main`
 - [ ] Configurar o projeto no Sonar e os secrets do Docker Hub no GitHub

@@ -40,7 +40,7 @@ Aplicação **monolítica**. A arquitetura completa (camadas, containers, fila, 
 - **Frontend:** Vue.js 3, Vite, Vue Router, Tailwind CSS v4, Lucide Icons, Chart.js, servido pelo Nginx
 - **Banco de dados:** PostgreSQL 17
 - **Build:** Maven (wrapper `mvnw` incluído) e npm
-- **CI/CD:** GitHub Actions, Trivy e Docker Hub
+- **CI/CD:** GitHub Actions, Semgrep (SAST), Trivy e Docker Hub
 
 ### Estrutura do repositório
 
@@ -54,7 +54,7 @@ projeto-mao-de-obra/
 ├── AGENTS.md             # Regras e convenções para agentes de IA
 ├── .github/workflows/    # Pipeline de CI/CD
 ├── Dockerfile            # Imagem do backend
-├── docker-compose.yml    # Sistema completo local: banco, backend e frontend
+├── docker-compose.yml    # Banco, backend, frontend e proxy para os dois ambientes
 └── .env.example          # Modelo de configuração (copie para .env)
 ```
 
@@ -140,7 +140,7 @@ Para abrir a interface visual do Cypress: `npm --prefix e2e run test:open`.
 
 ### Imagem Docker
 
-A cada push na `main`, o GitHub Actions ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)) testa o código, procura vulnerabilidades com o Trivy e publica a imagem `italo12346/mao-de-obra` no Docker Hub, com as tags `prod` e `sha-<commit>`.
+A cada push na `main`, o GitHub Actions ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)) roda os testes do backend, compila o frontend, analisa o código com Semgrep e faz scan das duas imagens com Trivy. Depois publica `italo12346/mao-de-obra` (backend) e `italo12346/mao-de-obra-frontend` no Docker Hub, ambas com as tags `prod` e `sha-<commit>`. Pull requests fazem build e scan, mas não publicam imagens.
 
 Para rodar a imagem:
 
@@ -152,7 +152,7 @@ docker run -p 8080:8080 \
   italo12346/mao-de-obra:prod
 ```
 
-O health check fica em `/actuator/health`. Tokens e senhas nunca entram no repositório: o token do Docker Hub fica nos secrets `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN` do GitHub.
+O health check fica em `/actuator/health`. Tokens e senhas nunca entram no repositório: `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN` ficam nos secrets do GitHub. O token precisa ter permissão de escrita nos repositórios Docker Hub `mao-de-obra` e `mao-de-obra-frontend`.
 
 ## Status
 
@@ -163,9 +163,9 @@ Protótipo funcional, rodando localmente com `docker compose`.
 | Backend: autenticação, regiões, empresas, cotações, propostas, regra de indicação, escolha e dashboards (specs 001 a 007) | Pronto |
 | Frontend: telas do cliente e do administrador | Pronto |
 | Swagger e admin inicial | Pronto |
-| Pipeline: testes com PostgreSQL, Trivy e publicação da imagem do backend no Docker Hub | Pronto |
+| Pipeline: testes com PostgreSQL, SAST com o Semgrep, Trivy e publicação das imagens do backend e frontend no Docker Hub | Pronto |
 | Migrações do banco com Flyway (hoje o Hibernate cria as tabelas) | A fazer |
 | Mensageria com RabbitMQ: avisos por e-mail e expiração automática das cotações (spec 008) | A fazer |
-| Publicação da imagem do frontend no Docker Hub | A fazer |
-| Deploy na VPS da Hostinger: `docker-compose` de produção, HTTPS e timer de deploy | A fazer |
+| Configuração de deploy na VPS Hostinger: Compose de produção e HTTPS automático | Pronta; falta executar na VPS |
+| Deploy automático após publicação no Docker Hub e backup externo do PostgreSQL | A fazer |
 | Sonar e testes end-to-end com Cypress no pipeline | A fazer |

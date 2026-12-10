@@ -1,0 +1,12 @@
+# Mantém as actions do pipeline atualizadas.
+# As actions são fixadas pelo hash do commit (o Semgrep aponta tags mutáveis como risco);
+# o Dependabot abre um pull request quando sai uma versão nova, já com o hash e o comentário da versão.
+version: 2
+updates:
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+    groups:
+      actions:
+        patterns: ["*"]
