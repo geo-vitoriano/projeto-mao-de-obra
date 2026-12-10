@@ -112,6 +112,14 @@ Com o sistema rodando em `http://localhost:8080`, popule regiões, 3 empresas si
 node scripts/seed-demo.mjs
 ```
 
+Para as telas e os dashboards terem volume, há também um histórico sintético de 6 meses: 8 regiões, 13 empresas, 10 clientes (`ana.lima@seed.example.com` … `joao.moura@seed.example.com`, senha `Cliente1234`) e 54 cotações em todas as situações (aberta, concluída, cancelada e expirada), com cerca de 130 propostas:
+
+```
+node scripts/seed-historico.mjs
+```
+
+O script cria tudo pela API, com as mesmas validações do sistema, e depois distribui as datas pelo banco (`psql` no container `db`), porque a API grava tudo com a data de hoje. Os dados são sempre os mesmos e rodar de novo não duplica nada. Com `--sem-datas`, ele pula o ajuste das datas. Os dois scripts podem rodar na mesma base. Para recomeçar do zero: `docker compose down -v && docker compose up -d`.
+
 ### Testes end-to-end (Cypress)
 
 Com o sistema no ar e o seed executado:
