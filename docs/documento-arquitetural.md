@@ -195,11 +195,11 @@ Em pull requests, o pipeline roda as etapas 1 a 4 e não publica nada. Na branch
 | Ferramenta | Critério para o pipeline passar |
 | --- | --- |
 | Semgrep | Nenhum achado de severidade alta (ERROR) nas regras `p/java`, `p/javascript`, `p/secrets`, `p/dockerfile` e `p/github-actions` |
-| Trivy | Nenhuma vulnerabilidade corrigível de severidade alta ou crítica nas imagens (achados sem correção disponível são ignorados) |
+| Trivy | Nenhuma vulnerabilidade corrigível de severidade alta ou crítica nas dependências do frontend e nas imagens do backend e do frontend (achados sem correção disponível são ignorados), nem configuração de risco nos Dockerfiles, como container rodando como root |
 
 O workflow precisa dos secrets `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN` no GitHub; o token precisa de permissão de escrita nos dois repositórios de imagem. Sonar e Cypress ainda não estão configurados no pipeline atual.
 
-As imagens do backend e do frontend são publicadas, com as tags `prod` e `sha-<commit>`, respectivamente em `italo12346/mao-de-obra` e `italo12346/mao-de-obra-frontend` no Docker Hub. O workflow está em `.github/workflows/ci-cd.yml`.
+As imagens do backend e do frontend são publicadas, com as tags `prod` e `sha-<commit>`, respectivamente em `italo12346/mao-de-obra` e `italo12346/mao-de-obra-frontend` no Docker Hub. Os dois containers rodam sem root; o Nginx do frontend escuta na porta 8080 dentro do container, e o Caddy (ou o host, em desenvolvimento) encaminha para ela. O workflow está em `.github/workflows/ci-cd.yml`.
 
 ### Deploy na VPS por pull, sem SSH
 

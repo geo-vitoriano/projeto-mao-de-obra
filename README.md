@@ -140,7 +140,7 @@ Para abrir a interface visual do Cypress: `npm --prefix e2e run test:open`.
 
 ### Imagem Docker
 
-A cada push na `main`, o GitHub Actions ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)) roda os testes do backend, compila o frontend, analisa o código com Semgrep e faz scan das duas imagens com Trivy. Depois publica `italo12346/mao-de-obra` (backend) e `italo12346/mao-de-obra-frontend` no Docker Hub, ambas com as tags `prod` e `sha-<commit>`. Pull requests fazem build e scan, mas não publicam imagens.
+A cada push na `main`, o GitHub Actions ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)) roda os testes do backend, compila o frontend, analisa o código com Semgrep e procura vulnerabilidades com o Trivy: nas dependências do frontend, nos Dockerfiles (ex.: container como root) e nas duas imagens. Depois publica `italo12346/mao-de-obra` (backend) e `italo12346/mao-de-obra-frontend` no Docker Hub, ambas com as tags `prod` e `sha-<commit>`. Pull requests fazem build e scan, mas não publicam imagens.
 
 Para rodar a imagem:
 
@@ -163,7 +163,7 @@ Protótipo funcional, rodando localmente com `docker compose`.
 | Backend: autenticação, regiões, empresas, cotações, propostas, regra de indicação, escolha e dashboards (specs 001 a 007) | Pronto |
 | Frontend: telas do cliente e do administrador | Pronto |
 | Swagger e admin inicial | Pronto |
-| Pipeline: testes com PostgreSQL, SAST com o Semgrep, Trivy e publicação das imagens do backend e frontend no Docker Hub | Pronto |
+| Pipeline: testes com PostgreSQL, SAST com o Semgrep, Trivy (dependências, configurações e imagens) e publicação das imagens do backend e frontend no Docker Hub | Pronto |
 | Migrações do banco com Flyway (hoje o Hibernate cria as tabelas) | A fazer |
 | Mensageria com RabbitMQ: avisos por e-mail e expiração automática das cotações (spec 008) | A fazer |
 | Configuração de deploy na VPS Hostinger: Compose de produção e HTTPS automático | Pronta; falta executar na VPS |
