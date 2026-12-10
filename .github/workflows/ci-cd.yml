@@ -1,6 +1,6 @@
 # Pipeline de CI/CD (documento arquitetural, seção 8).
 # Pull requests: testes + SAST com o Semgrep + build e scan da imagem, sem publicar.
-# Push na main: o mesmo, e publica a imagem no Docker Hub com as tags "prod" e "sha-<commit>".
+# Push na main: o mesmo, e publica backend e frontend no Docker Hub com as tags "prod" e "sha-<commit>".
 # Secrets necessários: DOCKERHUB_USERNAME e DOCKERHUB_TOKEN (nunca no código).
 
 name: CI/CD
@@ -19,6 +19,7 @@ concurrency:
 
 env:
   IMAGEM: italo12346/mao-de-obra
+  IMAGEM_FRONTEND: italo12346/mao-de-obra-frontend
 
 jobs:
   build-e-testes:
@@ -123,7 +124,7 @@ jobs:
   imagem:
     name: Imagem Docker
     runs-on: ubuntu-latest
-    needs: [build-e-testes, semgrep]
+    needs: [build-e-testes, frontend, semgrep]
 
     steps:
       - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
@@ -135,6 +136,15 @@ jobs:
         uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
         with:
           images: ${{ env.IMAGEM }}
+          tags: |
+            type=raw,value=prod,enable={{is_default_branch}}
+            type=sha,prefix=sha-
+
+      - name: Definir tags do frontend
+        id: meta-frontend
+        uses: docker/metadata-action@dc802804100637a589fabce1cb79ff13a1411302 # v6.2.0
+        with:
+          images: ${{ env.IMAGEM_FRONTEND }}
           tags: |
             type=raw,value=prod,enable={{is_default_branch}}
             type=sha,prefix=sha-
@@ -152,6 +162,17 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Construir a imagem do frontend
+        uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
+        with:
+          context: ./frontend
+          load: true
+          pull: true
+          tags: ${{ steps.meta-frontend.outputs.tags }}
+          labels: ${{ steps.meta-frontend.outputs.labels }}
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
       - name: Procurar vulnerabilidades com o Trivy (RNF-06)
         run: |
           docker run --rm \
@@ -163,6 +184,17 @@ jobs:
             --no-progress \
             "${{ fromJSON(steps.meta.outputs.json).tags[0] }}"
 
+      - name: Procurar vulnerabilidades na imagem do frontend com o Trivy (RNF-06)
+        run: |
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            aquasec/trivy:0.76.2 image \
+            --severity HIGH,CRITICAL \
+            --ignore-unfixed \
+            --exit-code 1 \
+            --no-progress \
+            "${{ fromJSON(steps.meta-frontend.outputs.json).tags[0] }}"
+
       - name: Entrar no Docker Hub
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
         uses: docker/login-action@8aa5831fb8d48d8f76594c7ddde61ae58019f550 # v4.8.0
@@ -170,6 +202,8 @@ jobs:
           username: ${{ secrets.DOCKERHUB_USERNAME }}
           password: ${{ secrets.DOCKERHUB_TOKEN }}
 
-      - name: Publicar a imagem
+      - name: Publicar as imagens
         if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        run: docker push --all-tags "${{ env.IMAGEM }}"
+        run: |
+          docker push --all-tags "${{ env.IMAGEM }}"
+          docker push --all-tags "${{ env.IMAGEM_FRONTEND }}"

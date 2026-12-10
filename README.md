@@ -51,7 +51,7 @@ projeto-mao-de-obra/
 ├── docs/                 # Documento arquitetural e specs
 ├── .github/workflows/    # Pipeline de CI/CD
 ├── Dockerfile            # Imagem do backend
-├── docker-compose.yml    # Sistema completo local: banco, backend e frontend
+├── docker-compose.yml    # Banco, backend, frontend e proxy para os dois ambientes
 └── .env.example          # Modelo de configuração (copie para .env)
 ```
 
@@ -101,6 +101,34 @@ Comandos úteis: `docker compose logs -f api` (logs do backend), `docker compose
 
 Para desenvolver o frontend com recarga automática: com o compose no ar, `cd frontend && npm install && npm run dev` e abra http://localhost:5173.
 
+### Deploy em uma VPS Hostinger
+
+O deploy de produção usa as imagens do backend (`italo12346/mao-de-obra`) e do frontend (`italo12346/mao-de-obra-frontend`) publicadas no Docker Hub. O Caddy recebe o tráfego nas portas 80/443, emite e renova o HTTPS automaticamente; PostgreSQL e API ficam somente na rede interna do Docker.
+
+Na VPS Ubuntu, instale Docker Engine com o plugin Docker Compose, libere as portas TCP 80 e 443 no firewall da Hostinger e confirme que o domínio aponta para o IPv4 público da VPS. O domínio inicial `srv2132635.hstgr.cloud` já está preenchido no modelo; se não resolver para o IP da VPS, use um domínio próprio apontado para ela.
+
+O mesmo `docker-compose.yml` serve nos dois ambientes. O `.env` local seleciona o build do frontend e não ativa o proxy. O `.env.production` seleciona as imagens publicadas, ativa o perfil `prod` (Caddy/HTTPS) e mantém os volumes de produção.
+
+```sh
+git clone https://github.com/geo-vitoriano/projeto-mao-de-obra.git
+cd projeto-mao-de-obra
+cp .env.production.example .env.production
+nano .env.production
+```
+
+Edite `.env.production` e substitua todos os valores `SUBSTITUA_...` por segredos únicos. Gere os segredos do banco e JWT com `openssl rand -hex 32`; escolha também uma senha forte para o administrador inicial.
+
+```sh
+docker compose --env-file .env.production config
+docker compose --env-file .env.production pull
+docker compose --env-file .env.production up -d
+docker compose --env-file .env.production ps
+```
+
+Depois, acesse `https://srv2132635.hstgr.cloud` (ou o domínio configurado) e entre com o `ADMIN_EMAIL` e `ADMIN_SENHA`. Após publicar novas imagens na branch `main`, execute na VPS `git pull` e repita os comandos `pull` e `up -d` acima. Veja os logs com `docker compose --env-file .env.production logs -f`.
+
+O volume `dados-postgres` preserva o banco entre atualizações. **Não use `docker compose down -v` em produção**, pois isso apaga o banco e os certificados do proxy. Configure backups externos do PostgreSQL antes de usar dados reais. O Swagger fica desativado em produção.
+
 ### Como executar sem Docker
 
 1. Crie o banco no PostgreSQL:
@@ -117,7 +145,7 @@ Para desenvolver o frontend com recarga automática: com o compose no ar, `cd fr
 
 ### Imagem Docker
 
-A cada push na `main`, o GitHub Actions ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)) testa o código, analisa a segurança do código com o Semgrep, procura vulnerabilidades com o Trivy e publica a imagem `italo12346/mao-de-obra` no Docker Hub, com as tags `prod` e `sha-<commit>`.
+A cada push na `main`, o GitHub Actions ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)) roda os testes do backend, compila o frontend, analisa o código com Semgrep e faz scan das duas imagens com Trivy. Depois publica `italo12346/mao-de-obra` (backend) e `italo12346/mao-de-obra-frontend` no Docker Hub, ambas com as tags `prod` e `sha-<commit>`. Pull requests fazem build e scan, mas não publicam imagens.
 
 Para rodar a imagem:
 
@@ -129,7 +157,7 @@ docker run -p 8080:8080 \
   italo12346/mao-de-obra:prod
 ```
 
-O health check fica em `/actuator/health`. Tokens e senhas nunca entram no repositório: o token do Docker Hub fica nos secrets `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN` do GitHub.
+O health check fica em `/actuator/health`. Tokens e senhas nunca entram no repositório: `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN` ficam nos secrets do GitHub. O token precisa ter permissão de escrita nos repositórios Docker Hub `mao-de-obra` e `mao-de-obra-frontend`.
 
 ## Status
 
@@ -140,9 +168,9 @@ Protótipo funcional, rodando localmente com `docker compose`.
 | Backend: autenticação, regiões, empresas, cotações, propostas, regra de indicação, escolha e dashboards (specs 001 a 007) | Pronto |
 | Frontend: telas do cliente e do administrador | Pronto |
 | Swagger e admin inicial | Pronto |
-| Pipeline: testes com PostgreSQL, SAST com o Semgrep, Trivy e publicação da imagem do backend no Docker Hub | Pronto |
+| Pipeline: testes com PostgreSQL, SAST com o Semgrep, Trivy e publicação das imagens do backend e frontend no Docker Hub | Pronto |
 | Migrações do banco com Flyway (hoje o Hibernate cria as tabelas) | A fazer |
 | Mensageria com RabbitMQ: avisos por e-mail e expiração automática das cotações (spec 008) | A fazer |
-| Publicação da imagem do frontend no Docker Hub | A fazer |
-| Deploy na VPS da Hostinger: `docker-compose` de produção, HTTPS e timer de deploy | A fazer |
+| Configuração de deploy na VPS Hostinger: Compose de produção e HTTPS automático | Pronta; falta executar na VPS |
+| Deploy automático após publicação no Docker Hub e backup externo do PostgreSQL | A fazer |
 | Sonar e testes end-to-end com Cypress no pipeline | A fazer |
