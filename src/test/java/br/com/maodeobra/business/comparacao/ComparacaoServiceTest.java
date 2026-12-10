@@ -138,6 +138,61 @@ class ComparacaoServiceTest {
                 .isInstanceOf(RecursoNaoEncontradoException.class);
     }
 
+    @Test
+    @DisplayName("RF-006-08: o admin vê o ranking de qualquer cotação, sem ser o dono")
+    void adminVeRanking() {
+        when(cotacaoRepository.findDetalhadaById(50L)).thenReturn(Optional.of(c.cotacao()));
+
+        List<ResultadoIndicacao> ranking = service.rankingAdmin(50L);
+
+        assertThat(nomes(ranking)).containsExactly("Alfa", "Gama", "Beta");
+        assertThat(ranking.getFirst().recomendada()).isTrue();
+    }
+
+    @Test
+    @DisplayName("RF-006-08: o admin conclui com qualquer proposta válida, com as regras do cliente")
+    void adminConclui() {
+        when(cotacaoRepository.findDetalhadaById(50L)).thenReturn(Optional.of(c.cotacao()));
+
+        EscolhaRealizada escolha = service.escolherComoAdmin(50L, 33L);
+
+        assertThat(escolha.posicaoRanking()).isEqualTo(2);
+        assertThat(c.cotacao().getSituacao()).isEqualTo(SituacaoCotacao.CONCLUIDA);
+        assertThat(c.cotacao().getPropostaEscolhida()).isSameAs(c.gama());
+        assertThat(c.cotacao().getPosicaoRankingEscolhida()).isEqualTo(2);
+        assertThat(c.cotacao().getEscolhidaEm()).isEqualTo(AGORA);
+        verify(eventos).publishEvent(any(PropostaEscolhidaEvento.class));
+
+        assertThatThrownBy(() -> service.escolherComoAdmin(50L, 31L))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Cotação já finalizada");
+    }
+
+    @Test
+    @DisplayName("RF-006-08: o admin não conclui com proposta vencida ou retirada")
+    void adminRespeitaRegras() {
+        when(cotacaoRepository.findDetalhadaById(50L)).thenReturn(Optional.of(c.cotacao()));
+        c.gama().setValidadeAte(HOJE.minusDays(1));
+        c.alfa().setSituacao(SituacaoProposta.RETIRADA);
+
+        assertThatThrownBy(() -> service.escolherComoAdmin(50L, 33L))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Proposta vencida");
+        assertThatThrownBy(() -> service.escolherComoAdmin(50L, 31L))
+                .isInstanceOf(RegraNegocioException.class)
+                .hasMessage("Proposta indisponível para escolha");
+        assertThat(c.cotacao().getSituacao()).isEqualTo(SituacaoCotacao.ABERTA);
+        verify(eventos, never()).publishEvent(any());
+    }
+
+    @Test
+    @DisplayName("RF-006-08: cotação inexistente responde não encontrada")
+    void adminCotacaoInexistente() {
+        when(cotacaoRepository.findDetalhadaById(99L)).thenReturn(Optional.empty());
+
+        assertThatThrownBy(() -> service.rankingAdmin(99L)).isInstanceOf(RecursoNaoEncontradoException.class);
+    }
+
     private static List<String> nomes(List<ResultadoIndicacao> lista) {
         return lista.stream().map(r -> r.proposta().getEmpresa().getNomeFantasia()).toList();
     }

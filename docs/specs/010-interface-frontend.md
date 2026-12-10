@@ -64,7 +64,7 @@ Mantém exatamente as 10 rotas existentes em `frontend/src/router.js`:
    - **Seção de Gráficos (Chart.js)** com a paleta do sistema (composição de preço, prazo, dispersão preço × prazo).
    - **Modal de confirmação de escolha** + card destacado com os **dados de contato da empresa escolhida** (com botão de copiar e-mail/telefone) após a confirmação.
 6. **`/admin/cotacoes` (`AdminCotacoesView.vue`)**: Filtros por situação, listagem limpa com contagem de propostas e acesso rápido.
-7. **`/admin/cotacoes/:id` (`AdminCotacaoView.vue`)**: Detalhes da solicitação do cliente + formulário estruturado de cadastro/edição de propostas e exclusão com `ModalConfirmacao`.
+7. **`/admin/cotacoes/:id` (`AdminCotacaoView.vue`)**: Detalhes da solicitação do cliente + formulário estruturado de cadastro/edição de propostas e exclusão com `ModalConfirmacao`. A tabela de propostas mostra a posição e a nota de cada uma pela regra de indicação; **Sugerir** destaca a 1ª colocada com as notas por critério, e **Concluir** fecha a cotação com a proposta selecionada (a sugerida ou outra válida), após confirmação em `ModalConfirmacao` (RF-006-08).
 8. **`/admin/empresas` (`AdminEmpresasView.vue`)**: Busca/filtro, cadastro/edição de empresas com seleção clara de regiões atendidas e ativação/inativação com feedback via Toast.
 9. **`/admin/regioes` (`AdminRegioesView.vue`)**: Gestão limpa de cidades/UFs atendidas com ativação/inativação.
 10. **`/admin/dashboard` (`AdminDashboardView.vue`)**: Grade de `KpiCard`s + filtros por período/região/serviço + gráficos Chart.js estilizados.

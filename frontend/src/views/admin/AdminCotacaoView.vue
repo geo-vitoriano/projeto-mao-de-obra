@@ -1,6 +1,8 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
-import { ArrowLeft, PlusCircle, Trash2, AlertCircle, Info, MapPin, Ruler, Calendar } from 'lucide-vue-next'
+import {
+  ArrowLeft, PlusCircle, Trash2, AlertCircle, Info, MapPin, Ruler, Calendar, Sparkles, CheckCircle2, Award
+} from 'lucide-vue-next'
 import { api, query } from '../../api'
 import { moeda, numero, data, dataHora, rotulos, pagamento, diasAFrente } from '../../formatos'
 import { mostrarToast } from '../../toast'
@@ -18,6 +20,48 @@ const erro = ref('')
 const carregando = ref(true)
 const ocupado = ref(false)
 const propostaParaRetirar = ref(null)
+
+// Análise pela regra de indicação (spec 005) e conclusão pelo admin (RF-006-08)
+const ranking = ref([])
+const sugerida = ref(null)
+const selecionadaId = ref(null)
+const confirmandoConclusao = ref(false)
+
+const CRITERIOS = { preco: 'Preço', prazo: 'Prazo', pagamento: 'Pagamento', marca: 'Marca' }
+const pct = (nota0a1) => `${Math.round(Number(nota0a1 || 0) * 100)}%`
+
+/** Resultado do ranking de cada proposta, pelo id; retiradas, substituídas e vencidas não entram. */
+const rankingPorId = computed(() => new Map(ranking.value.map((r) => [r.propostaId, r])))
+const podeConcluir = computed(() => cotacao.value?.situacao === 'ABERTA' && ranking.value.length > 0)
+const selecionada = computed(() => rankingPorId.value.get(selecionadaId.value) || null)
+const escolhida = computed(() => propostas.value.find((p) => p.id === cotacao.value?.propostaEscolhidaId) || null)
+
+function sugerir() {
+  sugerida.value = ranking.value.find((r) => r.recomendada) || ranking.value[0]
+  selecionadaId.value = sugerida.value.propostaId
+  mostrarToast(`Sugestão: ${sugerida.value.empresa.nomeFantasia}, 1ª no ranking (nota ${numero(sugerida.value.notaFinal)}).`, 'info')
+}
+
+async function concluir() {
+  const p = selecionada.value
+  if (!p) return
+  erro.value = ''
+  ocupado.value = true
+  try {
+    const r = await api.post(`/admin/cotacoes/${props.id}/escolha`, { propostaId: p.propostaId })
+    mostrarToast(`Cotação concluída com ${r.empresa.nomeFantasia} (${r.posicaoRanking}º no ranking).`, 'sucesso')
+    confirmandoConclusao.value = false
+    sugerida.value = null
+    selecionadaId.value = null
+    await carregar()
+  } catch (e) {
+    erro.value = e.message
+    mostrarToast(e.message, 'erro')
+    confirmandoConclusao.value = false
+  } finally {
+    ocupado.value = false
+  }
+}
 
 const vazio = () => ({
   empresaId: '',
@@ -50,6 +94,10 @@ async function carregar() {
   try {
     cotacao.value = await api.get(`/admin/cotacoes/${props.id}`)
     propostas.value = await api.get(`/admin/cotacoes/${props.id}/propostas`)
+    ranking.value = await api.get(`/admin/cotacoes/${props.id}/ranking`)
+    // Se a proposta sugerida ou selecionada saiu do ranking (retirada, substituída), a sugestão é refeita
+    if (sugerida.value && !rankingPorId.value.has(sugerida.value.propostaId)) sugerida.value = null
+    if (!rankingPorId.value.has(selecionadaId.value)) selecionadaId.value = sugerida.value?.propostaId ?? null
     empresas.value = (await api.get('/admin/empresas' + query({ regiaoId: cotacao.value.regiao.id, ativa: true, size: 100 }))).conteudo
   } catch (e) {
     erro.value = e.message
@@ -306,8 +354,73 @@ onMounted(carregar)
 
       <!-- Lista de propostas -->
       <section class="overflow-hidden rounded-2xl border border-slate-200 bg-white shadow-xs">
-        <div class="border-b border-slate-100 px-5 py-4">
-          <h2 class="text-base font-bold text-slate-900">Propostas registradas ({{ propostas.length }})</h2>
+        <div class="flex flex-wrap items-center justify-between gap-3 border-b border-slate-100 px-5 py-4">
+          <div>
+            <h2 class="text-base font-bold text-slate-900">Propostas registradas ({{ propostas.length }})</h2>
+            <p v-if="ranking.length" class="mt-0.5 text-xs text-slate-500">
+              Posição e nota calculadas pela regra de indicação, com os pesos do cliente.
+            </p>
+          </div>
+          <div v-if="podeConcluir" class="flex flex-wrap gap-2">
+            <button
+              type="button"
+              :disabled="ocupado"
+              class="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-800 transition hover:bg-teal-100 disabled:opacity-50"
+              @click="sugerir"
+            >
+              <Sparkles class="h-4 w-4" />
+              Sugerir
+            </button>
+            <button
+              type="button"
+              :disabled="ocupado || !sugerida || !selecionada"
+              :title="sugerida ? '' : 'Clique em Sugerir primeiro'"
+              class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+              @click="confirmandoConclusao = true"
+            >
+              <CheckCircle2 class="h-4 w-4" />
+              Concluir
+            </button>
+          </div>
+        </div>
+
+        <!-- Cotação concluída: proposta escolhida -->
+        <div
+          v-if="cotacao.situacao === 'CONCLUIDA' && escolhida"
+          class="flex items-start gap-2.5 border-b border-emerald-100 bg-emerald-50 px-5 py-3.5 text-sm text-emerald-900"
+        >
+          <Award class="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
+          <span>
+            Cotação concluída com <strong>{{ escolhida.empresa.nomeFantasia }}</strong>
+            ({{ cotacao.posicaoRankingEscolhida }}º no ranking, {{ moeda(escolhida.precoTotal) }}).
+          </span>
+        </div>
+
+        <!-- Proposta sugerida pela regra -->
+        <div v-if="sugerida && podeConcluir" class="border-b border-slate-100 bg-emerald-50/40 px-5 py-4">
+          <div class="flex flex-wrap items-center gap-2">
+            <Sparkles class="h-4 w-4 text-emerald-600" />
+            <h3 class="text-sm font-bold text-slate-900">Proposta sugerida: {{ sugerida.empresa.nomeFantasia }}</h3>
+            <StatusBadge tipo="RECOMENDADA" texto="1º no ranking" />
+          </div>
+          <p class="mt-1 text-xs text-slate-600">
+            Nota final {{ numero(sugerida.notaFinal) }} de 100 · {{ moeda(sugerida.precoTotal) }} ·
+            {{ sugerida.prazoConclusaoDias }} dias · {{ pagamento(sugerida.pagamento) }}
+          </p>
+          <div class="mt-3 grid max-w-2xl grid-cols-2 gap-2.5 sm:grid-cols-4">
+            <div v-for="(rotulo, chave) in CRITERIOS" :key="chave" class="rounded-xl border border-slate-100 bg-white p-2.5">
+              <div class="flex items-center justify-between text-[11px] font-medium text-slate-500">
+                <span>{{ rotulo }} <span class="text-slate-400">(peso {{ numero(sugerida.pesos[chave]) }}%)</span></span>
+                <span class="font-bold text-slate-800">{{ pct(sugerida.notas[chave]) }}</span>
+              </div>
+              <div class="mt-1.5 h-1.5 w-full overflow-hidden rounded-full bg-slate-200">
+                <div class="h-full rounded-full bg-emerald-500" :style="{ width: pct(sugerida.notas[chave]) }" />
+              </div>
+            </div>
+          </div>
+          <p class="mt-3 text-xs text-slate-500">
+            A sugerida já está selecionada. Para concluir com outra proposta válida, marque-a na tabela e clique em Concluir.
+          </p>
         </div>
 
         <div v-if="!propostas.length" class="p-6">
@@ -318,9 +431,12 @@ onMounted(carregar)
         </div>
 
         <div v-else class="overflow-x-auto">
-          <table class="w-full min-w-[740px] border-collapse text-left text-sm">
+          <table class="w-full min-w-[900px] border-collapse text-left text-sm">
             <thead>
               <tr class="border-b border-slate-200 bg-slate-50/70 text-xs font-semibold tracking-wide text-slate-500 uppercase">
+                <th v-if="sugerida && podeConcluir" class="w-10 py-3 pl-5"><span class="sr-only">Selecionar</span></th>
+                <th class="px-5 py-3 text-center">Posição</th>
+                <th class="px-4 py-3 text-right">Nota</th>
                 <th class="px-5 py-3">Empresa</th>
                 <th class="px-4 py-3 text-right">Preço total</th>
                 <th class="px-4 py-3 text-right">Prazo</th>
@@ -332,8 +448,44 @@ onMounted(carregar)
               </tr>
             </thead>
             <tbody class="divide-y divide-slate-100">
-              <tr v-for="p in propostas" :key="p.id" class="hover:bg-slate-50/80">
-                <td class="px-5 py-3.5 font-semibold text-slate-900">{{ p.empresa.nomeFantasia }}</td>
+              <tr
+                v-for="p in propostas"
+                :key="p.id"
+                class="transition"
+                :class="
+                  p.id === cotacao.propostaEscolhidaId || (podeConcluir && p.id === selecionadaId)
+                    ? 'bg-emerald-50/70'
+                    : 'hover:bg-slate-50/80'
+                "
+              >
+                <td v-if="sugerida && podeConcluir" class="py-3.5 pl-5">
+                  <input
+                    v-if="rankingPorId.has(p.id)"
+                    v-model="selecionadaId"
+                    type="radio"
+                    name="proposta-selecionada"
+                    :value="p.id"
+                    :aria-label="`Selecionar a proposta de ${p.empresa.nomeFantasia}`"
+                    class="h-4 w-4 border-slate-300 text-emerald-600 focus:ring-emerald-500"
+                  />
+                </td>
+                <td class="px-5 py-3.5 text-center font-bold text-slate-700">
+                  {{ rankingPorId.has(p.id) ? `${rankingPorId.get(p.id).posicao}º` : '—' }}
+                </td>
+                <td class="px-4 py-3.5 text-right font-semibold text-slate-700">
+                  {{ rankingPorId.has(p.id) ? numero(rankingPorId.get(p.id).notaFinal) : '—' }}
+                </td>
+                <td class="px-5 py-3.5 font-semibold text-slate-900">
+                  <div class="flex flex-wrap items-center gap-1.5">
+                    {{ p.empresa.nomeFantasia }}
+                    <StatusBadge v-if="p.id === cotacao.propostaEscolhidaId" tipo="CONCLUIDA" texto="Escolhida" />
+                    <StatusBadge
+                      v-else-if="cotacao.situacao === 'ABERTA' && rankingPorId.get(p.id)?.recomendada"
+                      tipo="RECOMENDADA"
+                      texto="Indicada"
+                    />
+                  </div>
+                </td>
                 <td class="px-4 py-3.5 text-right font-bold text-slate-900">{{ moeda(p.precoTotal) }}</td>
                 <td class="px-4 py-3.5 text-right text-slate-700">{{ p.prazoConclusaoDias }} dias</td>
                 <td class="px-4 py-3.5 text-slate-600">{{ pagamento(p.pagamento) }}</td>
@@ -376,6 +528,22 @@ onMounted(carregar)
       :ocupado="ocupado"
       @confirmar="confirmarRetirada"
       @cancelar="propostaParaRetirar = null"
+    />
+
+    <ModalConfirmacao
+      :aberto="confirmandoConclusao && Boolean(selecionada)"
+      titulo="Concluir cotação?"
+      :descricao="
+        selecionada
+          ? `Concluir a cotação com a proposta de ${selecionada.empresa.nomeFantasia} (${selecionada.posicao}º no ranking, ${moeda(selecionada.precoTotal)})` +
+            (selecionada.recomendada ? ', a proposta sugerida' : ', diferente da sugerida') +
+            '? A escolha é definitiva e libera os contatos da empresa para o cliente.'
+          : ''
+      "
+      texto-confirmar="Concluir cotação"
+      :ocupado="ocupado"
+      @confirmar="concluir"
+      @cancelar="confirmandoConclusao = false"
     />
   </div>
 </template>
