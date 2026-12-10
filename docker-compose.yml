@@ -53,8 +53,8 @@ services:
       api:
         condition: service_healthy
     ports:
-      # Porta no seu computador (WEB_PORTA no .env; padrão 8080) → Nginx
-      - "${WEB_PORTA:-8080}:80"
+      # Porta no seu computador (WEB_PORTA no .env; padrão 8080) → Nginx (porta 8080 no container)
+      - "${WEB_PORTA:-8080}:8080"
 
 volumes:
   dados-postgres:

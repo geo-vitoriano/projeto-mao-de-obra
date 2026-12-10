@@ -196,11 +196,11 @@ Em pull requests, o pipeline roda as etapas 1 a 5 e não publica nada. Na branch
 | SonarQube | Quality gate aprovado |
 | Cypress | Todos os testes end-to-end passam |
 | Semgrep | Nenhum achado de severidade alta (ERROR) nas regras `p/java`, `p/javascript`, `p/secrets`, `p/dockerfile` e `p/github-actions` |
-| Trivy | Nenhuma vulnerabilidade de severidade alta ou crítica (recomendação inicial) |
+| Trivy | Nenhuma vulnerabilidade de severidade alta ou crítica (com correção publicada) nas dependências do frontend, nas imagens do frontend e do backend (pacotes do Alpine e bibliotecas Java), nem configuração de risco nos Dockerfiles, como container rodando como root |
 
 O workflow precisa de três secrets no GitHub: `SONAR_TOKEN`, `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN`.
 
-A imagem é publicada em `italo12346/mao-de-obra` no Docker Hub. O workflow está em `.github/workflows/ci-cd.yml`; a etapa do Sonar e os testes do Cypress entram quando o projeto no Sonar e o frontend existirem.
+A imagem do backend é publicada em `italo12346/mao-de-obra` no Docker Hub. A imagem do frontend já é construída e verificada pelo Trivy no pipeline, mas ainda não é publicada. Os dois containers rodam sem root; o Nginx escuta na porta 8080 dentro do container, e o host mapeia as portas públicas para ela. O workflow está em `.github/workflows/ci-cd.yml`; a etapa do Sonar e os testes do Cypress entram quando o projeto no Sonar e o frontend existirem.
 
 ### Deploy na VPS por pull, sem SSH
 
