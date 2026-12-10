@@ -21,16 +21,17 @@ O cliente vê todas as propostas da cotação, ordenadas pela regra de indicaç�
 | RF-006-05 | O cliente compara de 2 a 4 propostas lado a lado. |
 | RF-006-06 | O cliente escolhe uma proposta, confirmando a ação. |
 | RF-006-07 | Ao escolher, o sistema grava a escolha, muda a cotação para `CONCLUIDA`, mostra os contatos da empresa e publica o evento `proposta.escolhida` (spec 008). |
+| RF-006-08 | O ADMIN vê o ranking de qualquer cotação na tela da cotação. Com **Sugerir**, o sistema destaca a 1ª colocada pela regra de indicação (spec 005) e mostra as notas por critério e os pesos. Com **Concluir**, o ADMIN conclui a cotação em nome do cliente, confirmando a ação, com a sugerida ou outra proposta válida. A conclusão segue as mesmas regras e efeitos da escolha do cliente (RF-006-07). |
 
 ## 4. Regras de negócio
 
 | ID | Regra |
 | --- | --- |
-| RN-006-01 | Só o dono da cotação vê as propostas dela. |
+| RN-006-01 | Só o dono da cotação e o ADMIN veem as propostas dela. |
 | RN-006-02 | Só é possível escolher proposta de cotação `ABERTA`. |
 | RN-006-03 | Proposta vencida ou retirada não pode ser escolhida. |
 | RN-006-04 | A escolha é única e definitiva: depois de `CONCLUIDA`, a cotação não aceita nova escolha. |
-| RN-006-05 | O cliente pode escolher qualquer proposta válida, não só as recomendadas. O sistema registra a posição da proposta escolhida no ranking (dado usado nos dashboards). |
+| RN-006-05 | O cliente (ou o ADMIN, RF-006-08) pode escolher qualquer proposta válida, não só as recomendadas. O sistema registra a posição da proposta escolhida no ranking (dado usado nos dashboards). |
 | RN-006-06 | Os contatos completos da empresa (e-mail e telefone) só aparecem depois da escolha. |
 
 ## 5. Critérios de aceitação

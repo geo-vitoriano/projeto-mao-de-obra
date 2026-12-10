@@ -27,7 +27,8 @@ import java.util.function.Predicate;
 
 /**
  * Comparação das propostas e escolha da empresa pelo cliente (spec 006).
- * O ranking vem da {@link CalculadoraIndicacao} (spec 005); a escolha é sempre do cliente.
+ * O ranking vem da {@link CalculadoraIndicacao} (spec 005). A escolha é do cliente; o ADMIN também
+ * pode concluir a cotação em nome dele (RF-006-08), com as mesmas regras.
  */
 @Service
 @Transactional(readOnly = true)
@@ -85,7 +86,25 @@ public class ComparacaoService {
      */
     @Transactional
     public EscolhaRealizada escolher(Long clienteId, Long cotacaoId, Long propostaId) {
-        Cotacao cotacao = buscarCotacao(clienteId, cotacaoId);
+        return concluir(buscarCotacao(clienteId, cotacaoId), propostaId);
+    }
+
+    /** RF-006-08: o ADMIN vê o ranking oficial de qualquer cotação, para sugerir a melhor proposta. */
+    public List<ResultadoIndicacao> rankingAdmin(Long cotacaoId) {
+        return calcularRanking(buscarCotacao(cotacaoId));
+    }
+
+    /**
+     * RF-006-08: o ADMIN conclui a cotação em nome do cliente, com as mesmas regras da escolha
+     * do cliente (RN-006-02 a RN-006-05): qualquer proposta válida, não só a sugerida.
+     */
+    @Transactional
+    public EscolhaRealizada escolherComoAdmin(Long cotacaoId, Long propostaId) {
+        return concluir(buscarCotacao(cotacaoId), propostaId);
+    }
+
+    private EscolhaRealizada concluir(Cotacao cotacao, Long propostaId) {
+        Long cotacaoId = cotacao.getId();
         if (cotacao.getSituacao() != SituacaoCotacao.ABERTA) {
             throw new RegraNegocioException("Cotação já finalizada");
         }
@@ -113,6 +132,11 @@ public class ComparacaoService {
 
     private Cotacao buscarCotacao(Long clienteId, Long cotacaoId) {
         return cotacaoRepository.findDetalhadaByIdAndClienteId(cotacaoId, clienteId)
+                .orElseThrow(() -> new RecursoNaoEncontradoException("Cotação não encontrada"));
+    }
+
+    private Cotacao buscarCotacao(Long cotacaoId) {
+        return cotacaoRepository.findDetalhadaById(cotacaoId)
                 .orElseThrow(() -> new RecursoNaoEncontradoException("Cotação não encontrada"));
     }
 
