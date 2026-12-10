@@ -11,6 +11,7 @@ const canvas = ref(null)
 let grafico = null
 
 function desenhar() {
+  if (!canvas.value) return
   grafico?.destroy()
   grafico = new Chart(canvas.value, props.configuracao)
 }
@@ -21,7 +22,7 @@ onBeforeUnmount(() => grafico?.destroy())
 </script>
 
 <template>
-  <div class="grafico">
+  <div class="relative h-64 w-full sm:h-72">
     <canvas ref="canvas" role="img" :aria-label="descricao"></canvas>
   </div>
 </template>

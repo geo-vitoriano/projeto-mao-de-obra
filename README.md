@@ -37,7 +37,7 @@ O sistema cota o serviço junto a várias empresas e, com base em uma regra de e
 Aplicação **monolítica**. A arquitetura completa (camadas, containers, fila, CI/CD e hospedagem) está em [docs/documento-arquitetural.md](docs/documento-arquitetural.md). As especificações funcionais estão em [docs/specs](docs/specs/README.md).
 
 - **Backend:** Java 21, Spring Boot 4, Spring Security (JWT), Spring Data JPA
-- **Frontend:** Vue.js 3, Vite, Vue Router, Chart.js, servido pelo Nginx
+- **Frontend:** Vue.js 3, Vite, Vue Router, Tailwind CSS v4, Lucide Icons, Chart.js, servido pelo Nginx
 - **Banco de dados:** PostgreSQL 17
 - **Build:** Maven (wrapper `mvnw` incluído) e npm
 - **CI/CD:** GitHub Actions, Semgrep (SAST), Trivy e Docker Hub
@@ -47,11 +47,14 @@ Aplicação **monolítica**. A arquitetura completa (camadas, containers, fila, 
 ```
 projeto-mao-de-obra/
 ├── src/                  # Backend (Spring Boot)
-├── frontend/             # Frontend (Vue.js + Nginx)
-├── docs/                 # Documento arquitetural e specs
+├── frontend/             # Frontend (Vue.js + Tailwind CSS v4 + Nginx)
+├── e2e/                  # Testes end-to-end (Cypress)
+├── scripts/              # Script de massa de dados sintéticos (demo)
+├── docs/                 # Documento arquitetural e specs (001 a 010)
+├── AGENTS.md             # Regras e convenções para agentes de IA
 ├── .github/workflows/    # Pipeline de CI/CD
 ├── Dockerfile            # Imagem do backend
-├── docker-compose.yml    # Sistema completo local: banco, backend e frontend
+├── docker-compose.yml    # Banco, backend, frontend e proxy para os dois ambientes
 └── .env.example          # Modelo de configuração (copie para .env)
 ```
 
@@ -101,6 +104,26 @@ Comandos úteis: `docker compose logs -f api` (logs do backend), `docker compose
 
 Para desenvolver o frontend com recarga automática: com o compose no ar, `cd frontend && npm install && npm run dev` e abra http://localhost:5173.
 
+### Dados sintéticos para demonstração
+
+Com o sistema rodando em `http://localhost:8080`, popule regiões, 3 empresas sintéticas, 1 cliente demo (`cliente.demo@maodeobra.com` / `Cliente1234`) e 1 cotação aberta com 3 propostas prontas para comparação:
+
+```
+node scripts/seed-demo.mjs
+```
+
+### Testes end-to-end (Cypress)
+
+Com o sistema no ar e o seed executado:
+
+```
+cd e2e
+npm install
+npm test
+```
+
+Para abrir a interface visual do Cypress: `npm --prefix e2e run test:open`.
+
 ### Como executar sem Docker
 
 1. Crie o banco no PostgreSQL:
@@ -117,7 +140,7 @@ Para desenvolver o frontend com recarga automática: com o compose no ar, `cd fr
 
 ### Imagem Docker
 
-A cada push na `main`, o GitHub Actions ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)) testa o código, analisa a segurança do código com o Semgrep, procura vulnerabilidades com o Trivy (dependências, Dockerfiles e as imagens do backend e do frontend) e publica a imagem `italo12346/mao-de-obra` no Docker Hub, com as tags `prod` e `sha-<commit>`.
+A cada push na `main`, o GitHub Actions ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)) roda os testes do backend, compila o frontend, analisa o código com Semgrep e procura vulnerabilidades com o Trivy: nas dependências do frontend, nos Dockerfiles (ex.: container como root) e nas duas imagens. Depois publica `italo12346/mao-de-obra` (backend) e `italo12346/mao-de-obra-frontend` no Docker Hub, ambas com as tags `prod` e `sha-<commit>`. Pull requests fazem build e scan, mas não publicam imagens.
 
 Para rodar a imagem:
 
@@ -129,7 +152,7 @@ docker run -p 8080:8080 \
   italo12346/mao-de-obra:prod
 ```
 
-O health check fica em `/actuator/health`. Tokens e senhas nunca entram no repositório: o token do Docker Hub fica nos secrets `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN` do GitHub.
+O health check fica em `/actuator/health`. Tokens e senhas nunca entram no repositório: `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN` ficam nos secrets do GitHub. O token precisa ter permissão de escrita nos repositórios Docker Hub `mao-de-obra` e `mao-de-obra-frontend`.
 
 ## Status
 
@@ -140,9 +163,9 @@ Protótipo funcional, rodando localmente com `docker compose`.
 | Backend: autenticação, regiões, empresas, cotações, propostas, regra de indicação, escolha e dashboards (specs 001 a 007) | Pronto |
 | Frontend: telas do cliente e do administrador | Pronto |
 | Swagger e admin inicial | Pronto |
-| Pipeline: testes com PostgreSQL, SAST com o Semgrep, Trivy (dependências, configurações e imagens do backend e do frontend) e publicação da imagem do backend no Docker Hub | Pronto |
+| Pipeline: testes com PostgreSQL, SAST com o Semgrep, Trivy (dependências, configurações e imagens) e publicação das imagens do backend e frontend no Docker Hub | Pronto |
 | Migrações do banco com Flyway (hoje o Hibernate cria as tabelas) | A fazer |
 | Mensageria com RabbitMQ: avisos por e-mail e expiração automática das cotações (spec 008) | A fazer |
-| Publicação da imagem do frontend no Docker Hub | A fazer |
-| Deploy na VPS da Hostinger: `docker-compose` de produção, HTTPS e timer de deploy | A fazer |
+| Configuração de deploy na VPS Hostinger: Compose de produção e HTTPS automático | Pronta; falta executar na VPS |
+| Deploy automático após publicação no Docker Hub e backup externo do PostgreSQL | A fazer |
 | Sonar e testes end-to-end com Cypress no pipeline | A fazer |

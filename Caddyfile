@@ -1,0 +1,5 @@
+{$SITE_DOMAIN} {
+    encode zstd gzip
+    # O Nginx do frontend roda sem root, na porta 8080 do container
+    reverse_proxy web:8080
+}
