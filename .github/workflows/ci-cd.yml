@@ -1,5 +1,5 @@
 # Pipeline de CI/CD (documento arquitetural, seção 8).
-# Pull requests: testes + build e scan da imagem, sem publicar.
+# Pull requests: testes + SAST com o Semgrep + build e scan da imagem, sem publicar.
 # Push na main: o mesmo, e publica a imagem no Docker Hub com as tags "prod" e "sha-<commit>".
 # Secrets necessários: DOCKERHUB_USERNAME e DOCKERHUB_TOKEN (nunca no código).
 
@@ -76,10 +76,54 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - run: npm run build
 
+  semgrep:
+    name: SAST (Semgrep)
+    runs-on: ubuntu-latest
+    # Imagem oficial com a versão fixada, para o resultado não mudar sozinho entre execuções
+    container:
+      image: semgrep/semgrep:1.189.0
+    steps:
+      - uses: actions/checkout@v5
+
+      # Regras públicas do registro do Semgrep, sem conta nem token.
+      # Mostra todos os achados no log e grava o relatório completo em JSON.
+      - name: Analisar o código
+        run: |
+          semgrep scan \
+            --config p/java \
+            --config p/javascript \
+            --config p/secrets \
+            --config p/dockerfile \
+            --config p/github-actions \
+            --metrics off \
+            --json-output semgrep.json
+
+      # Critério para passar: nenhum achado de severidade ERROR (alta).
+      # Achados WARNING e INFO aparecem no log e no relatório, mas não barram o pipeline.
+      - name: Barrar achados de severidade alta
+        run: |
+          python3 - <<'EOF'
+          import json, sys
+          resultados = json.load(open("semgrep.json"))["results"]
+          altos = [r for r in resultados if r["extra"]["severity"] == "ERROR"]
+          print(f"Semgrep: {len(resultados)} achado(s), {len(altos)} de severidade alta.")
+          for r in altos:
+              print(f'  {r["path"]}:{r["start"]["line"]}  {r["check_id"]}')
+          sys.exit(1 if altos else 0)
+          EOF
+
+      - name: Guardar o relatório
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: relatorio-semgrep
+          path: semgrep.json
+          if-no-files-found: ignore
+
   imagem:
     name: Imagem Docker
     runs-on: ubuntu-latest
-    needs: build-e-testes
+    needs: [build-e-testes, semgrep]
 
     steps:
       - uses: actions/checkout@v5

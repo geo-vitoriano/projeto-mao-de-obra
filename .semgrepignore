@@ -1,0 +1,15 @@
+# Arquivos que o Semgrep não analisa (o pipeline roda a partir da raiz do repositório).
+# Este arquivo substitui a lista padrão do Semgrep, por isso as pastas geradas estão aqui.
+
+# Dependências e resultados de build
+node_modules/
+target/
+frontend/dist/
+
+# Testes: usam senhas e segredos falsos de propósito
+src/test/
+
+# Wrapper do Maven, gerado pela ferramenta
+mvnw
+mvnw.cmd
+.mvn/
