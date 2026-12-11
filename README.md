@@ -148,7 +148,35 @@ Para abrir a interface visual do Cypress: `npm --prefix e2e run test:open`.
 
 ### Imagem Docker
 
-A cada push na `main`, o GitHub Actions ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)) roda os testes do backend, compila o frontend, analisa o código com Semgrep e procura vulnerabilidades com o Trivy: nas dependências do frontend, nos Dockerfiles (ex.: container como root) e nas duas imagens. Depois publica `italo12346/mao-de-obra` (backend) e `italo12346/mao-de-obra-frontend` no Docker Hub, ambas com as tags `prod` e `sha-<commit>`. O job de deploy na Hostinger existe apenas como placeholder e é sempre ignorado; ainda não executa deploy. Pull requests fazem build e scan, mas não publicam imagens nem fazem deploy.
+A cada push na `main`, o GitHub Actions ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)) roda os testes do backend, compila o frontend, analisa o código com Semgrep e procura vulnerabilidades com o Trivy: nas dependências do frontend, nos Dockerfiles (ex.: container como root) e nas duas imagens. Depois publica `italo12346/mao-de-obra` (backend) e `italo12346/mao-de-obra-frontend` no Docker Hub com as tags `prod` e `sha-<commit-completo>`, e atualiza a VPS Hostinger via SSH usando a tag imutável do commit. Pull requests fazem build e scan, mas não publicam imagens nem fazem deploy.
+
+### Deploy na Hostinger via GitHub Actions
+
+O deploy automático roda somente após a publicação bem-sucedida das imagens em um push para `main`. O workflow envia `docker-compose.yml` e `Caddyfile` à VPS, baixa as imagens do commit e executa `docker compose up`. Não envia nem sobrescreve `.env.production`.
+
+Prepare a VPS antes do primeiro deploy:
+
+1. Instale Docker Engine com o plugin Docker Compose v2 e configure o firewall para SSH, HTTP (80) e HTTPS (443).
+2. Crie um usuário dedicado ao deploy com acesso ao Docker Compose e configure uma chave SSH **sem senha** para esse usuário. Não use a senha de `root` compartilhada na conversa; troque-a e não a cadastre no GitHub.
+3. Configure o DNS do domínio para apontar à VPS e crie `/opt/mao-de-obra/.env.production` a partir de [.env.production.example](.env.production.example), preenchendo os segredos e o domínio. Restrinja o arquivo (`chmod 600`). O usuário SSH precisa poder ler o arquivo e executar `docker compose`.
+4. Gere uma chave Ed25519 dedicada às Actions (`ssh-keygen -t ed25519 -C github-actions-hostinger -f hostinger-deploy`); deixe a senha da chave vazia quando solicitado. Instale `hostinger-deploy.pub` em `~/.ssh/authorized_keys` do usuário de deploy. Cadastre o conteúdo da chave privada no secret do GitHub.
+5. Valide a chave de host da VPS por um canal confiável antes de cadastrá-la. O secret `HOSTINGER_KNOWN_HOSTS` deve conter a linha `known_hosts` correspondente ao host e à porta SSH; não confie cegamente no resultado de `ssh-keyscan`.
+6. No GitHub, em **Settings → Secrets and variables → Actions**, configure:
+
+   | Secret | Conteúdo |
+   | --- | --- |
+   | `DOCKERHUB_USERNAME` | Usuário Docker Hub com permissão de publicação |
+   | `DOCKERHUB_TOKEN` | Token Docker Hub com permissão de escrita nas imagens |
+   | `DOCKERHUB_READ_USERNAME` | Usuário Docker Hub para leitura na VPS |
+   | `DOCKERHUB_READ_TOKEN` | Token Docker Hub somente leitura |
+   | `HOSTINGER_HOST` | Host ou IP da VPS |
+   | `HOSTINGER_USER` | Usuário SSH dedicado ao deploy |
+   | `HOSTINGER_SSH_PORT` | Porta SSH da VPS (normalmente `22`) |
+   | `HOSTINGER_SSH_KEY` | Chave privada Ed25519 do deploy |
+   | `HOSTINGER_KNOWN_HOSTS` | Chave de host previamente verificada |
+   | `HOSTINGER_DEPLOY_PATH` | Diretório remoto; padrão recomendado `/opt/mao-de-obra` |
+
+O usuário de deploy precisa ter permissão de escrita nesse diretório. Faça um push em `main` para iniciar o deploy e acompanhe o job `Deploy na Hostinger` em **Actions**. O job também valida a configuração Compose e aguarda os serviços ficarem prontos; erros de SSH, pull ou inicialização fazem o workflow falhar.
 
 Para rodar a imagem:
 
@@ -160,7 +188,7 @@ docker run -p 8080:8080 \
   italo12346/mao-de-obra:prod
 ```
 
-O health check fica em `/actuator/health`. Tokens e senhas nunca entram no repositório: `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN` ficam nos secrets do GitHub; o token de publicação precisa ter permissão de escrita nos dois repositórios Docker Hub. Quando o deploy for implementado, serão definidos os parâmetros de conexão SSH à VPS e a autenticação de leitura do Docker Hub.
+O health check fica em `/actuator/health`. Senhas, tokens e chaves nunca entram no repositório: os tokens de publicação/leitura e os dados de conexão SSH ficam nos secrets do GitHub.
 
 ## Status
 
@@ -175,6 +203,6 @@ Protótipo funcional, rodando localmente com `docker compose`.
 | Migrações do banco com Flyway (hoje o Hibernate cria as tabelas) | A fazer |
 | Mensageria com RabbitMQ: avisos por e-mail e expiração automática das cotações (spec 008) | A fazer |
 | Configuração de deploy na VPS Hostinger: Compose de produção e HTTPS automático | Pronta; falta executar na VPS |
-| Job de deploy Hostinger no GitHub Actions | Placeholder criado e sempre ignorado; implementação pendente |
+| Job de deploy Hostinger no GitHub Actions | Implementado; depende da configuração da VPS e dos secrets do GitHub |
 | Backup externo do PostgreSQL | A fazer |
 | Sonar e testes end-to-end com Cypress no pipeline | A fazer |

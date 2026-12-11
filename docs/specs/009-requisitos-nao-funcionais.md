@@ -43,8 +43,8 @@ Valem para todas as specs. Derivam das boas práticas e do pipeline do [document
 | RNF-19 | O esquema do banco é versionado com Flyway; `ddl-auto` fica desligado em produção. |
 | RNF-20 | Backup diário do PostgreSQL, guardado fora da VPS, com retenção de 30 dias. Teste de restauração a cada mês. |
 | RNF-21 | Logs em formato JSON na saída padrão dos containers, sem senhas, tokens ou dados pessoais. |
-| RNF-22 | O deploy planejado ocorre após publicar as imagens aprovadas com a tag `prod`, por meio de `docker compose pull` e `docker compose up -d` na VPS. O job atual é apenas um placeholder, sempre ignorado, até que o acesso e a implementação sejam concluídos (documento arquitetural, seção 8). |
-| RNF-23 | Voltar uma versão consiste em apontar a tag `prod` para a imagem anterior, sem alterar a VPS. |
+| RNF-22 | Em push para `main`, após a publicação bem-sucedida, o GitHub Actions conecta-se à VPS por SSH, baixa as imagens com a tag SHA completa do commit e executa `docker compose up -d --wait`. A chave SSH e a chave de host ficam em secrets; o `.env.production` não é enviado pelo workflow. |
+| RNF-23 | A imagem de produção é identificada pela tag SHA completa do commit, permitindo selecionar e reimplantar uma versão anterior sem reconstruí-la. |
 
 ## Usabilidade
 
