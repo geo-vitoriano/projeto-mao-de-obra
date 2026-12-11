@@ -10,6 +10,7 @@ import StatusBadge from '../../components/StatusBadge.vue'
 import EmptyState from '../../components/EmptyState.vue'
 import SkeletonCard from '../../components/SkeletonCard.vue'
 import ModalConfirmacao from '../../components/ModalConfirmacao.vue'
+import InputMoeda from '../../components/InputMoeda.vue'
 
 const props = defineProps({ id: { type: String, required: true } })
 
@@ -77,8 +78,8 @@ async function concluir() {
 
 const vazio = () => ({
   empresaId: '',
-  precoMaterial: '',
-  precoMaoDeObra: '',
+  precoMaterial: null,
+  precoMaoDeObra: null,
   prazoConclusaoDias: '',
   tipo: 'A_VISTA',
   percentualEntrada: 20,
@@ -259,26 +260,12 @@ onMounted(carregar)
 
             <div>
               <label class="mb-1.5 block text-sm font-medium text-slate-700">Preço do material (R$)</label>
-              <input
-                v-model="form.precoMaterial"
-                type="number"
-                min="0"
-                step="0.01"
-                required
-                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
-              />
+              <InputMoeda v-model="form.precoMaterial" :min="0" required />
             </div>
 
             <div>
               <label class="mb-1.5 block text-sm font-medium text-slate-700">Preço da mão de obra (R$)</label>
-              <input
-                v-model="form.precoMaoDeObra"
-                type="number"
-                min="0.01"
-                step="0.01"
-                required
-                class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
-              />
+              <InputMoeda v-model="form.precoMaoDeObra" :min="0.01" required />
             </div>
 
             <div>
