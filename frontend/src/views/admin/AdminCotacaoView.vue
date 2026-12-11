@@ -23,6 +23,7 @@ const propostaParaRetirar = ref(null)
 
 // Análise pela regra de indicação (spec 005) e conclusão pelo admin (RF-006-08)
 const ranking = ref([])
+const erroRanking = ref('')
 const sugerida = ref(null)
 const selecionadaId = ref(null)
 const confirmandoConclusao = ref(false)
@@ -32,7 +33,15 @@ const pct = (nota0a1) => `${Math.round(Number(nota0a1 || 0) * 100)}%`
 
 /** Resultado do ranking de cada proposta, pelo id; retiradas, substituídas e vencidas não entram. */
 const rankingPorId = computed(() => new Map(ranking.value.map((r) => [r.propostaId, r])))
-const podeConcluir = computed(() => cotacao.value?.situacao === 'ABERTA' && ranking.value.length > 0)
+const temPropostasAtivas = computed(() => propostas.value.some((p) => p.situacao === 'ATIVA'))
+/** Sugerir e Concluir aparecem em toda cotação aberta com proposta ativa; ficam bloqueados sem ranking. */
+const mostrarAcoes = computed(() => cotacao.value?.situacao === 'ABERTA' && temPropostasAtivas.value)
+const podeConcluir = computed(() => mostrarAcoes.value && ranking.value.length > 0)
+const motivoSemSugestao = computed(() => {
+  if (erroRanking.value) return 'Análise indisponível'
+  if (!ranking.value.length) return 'Nenhuma proposta válida (todas vencidas ou retiradas)'
+  return ''
+})
 const selecionada = computed(() => rankingPorId.value.get(selecionadaId.value) || null)
 const escolhida = computed(() => propostas.value.find((p) => p.id === cotacao.value?.propostaEscolhidaId) || null)
 
@@ -94,16 +103,37 @@ async function carregar() {
   try {
     cotacao.value = await api.get(`/admin/cotacoes/${props.id}`)
     propostas.value = await api.get(`/admin/cotacoes/${props.id}/propostas`)
-    ranking.value = await api.get(`/admin/cotacoes/${props.id}/ranking`)
-    // Se a proposta sugerida ou selecionada saiu do ranking (retirada, substituída), a sugestão é refeita
-    if (sugerida.value && !rankingPorId.value.has(sugerida.value.propostaId)) sugerida.value = null
-    if (!rankingPorId.value.has(selecionadaId.value)) selecionadaId.value = sugerida.value?.propostaId ?? null
     empresas.value = (await api.get('/admin/empresas' + query({ regiaoId: cotacao.value.regiao.id, ativa: true, size: 100 }))).conteudo
   } catch (e) {
     erro.value = e.message
   } finally {
     carregando.value = false
   }
+  await carregarRanking()
+}
+
+/**
+ * Busca a análise separada do resto: se falhar, a tela continua funcionando (registro e retirada
+ * de propostas) e mostra por que Sugerir e Concluir estão indisponíveis.
+ */
+async function carregarRanking() {
+  erroRanking.value = ''
+  if (!cotacao.value || !temPropostasAtivas.value) {
+    ranking.value = []
+    return
+  }
+  try {
+    ranking.value = await api.get(`/admin/cotacoes/${props.id}/ranking`)
+  } catch (e) {
+    ranking.value = []
+    erroRanking.value =
+      e.status === 404 || e.status === 405
+        ? 'O backend em execução não tem a análise pela regra de indicação. Atualize a API para a versão mais recente.'
+        : `Não foi possível analisar as propostas: ${e.message}`
+  }
+  // Se a proposta sugerida ou selecionada saiu do ranking (retirada, substituída), a sugestão é refeita
+  if (sugerida.value && !rankingPorId.value.has(sugerida.value.propostaId)) sugerida.value = null
+  if (!rankingPorId.value.has(selecionadaId.value)) selecionadaId.value = sugerida.value?.propostaId ?? null
 }
 
 function pagamentoDoFormulario(f) {
@@ -361,10 +391,11 @@ onMounted(carregar)
               Posição e nota calculadas pela regra de indicação, com os pesos do cliente.
             </p>
           </div>
-          <div v-if="podeConcluir" class="flex flex-wrap gap-2">
+          <div v-if="mostrarAcoes" class="flex flex-wrap gap-2">
             <button
               type="button"
-              :disabled="ocupado"
+              :disabled="ocupado || !podeConcluir"
+              :title="motivoSemSugestao"
               class="inline-flex items-center gap-1.5 rounded-xl border border-teal-200 bg-teal-50 px-4 py-2 text-sm font-semibold text-teal-800 transition hover:bg-teal-100 disabled:opacity-50"
               @click="sugerir"
             >
@@ -373,8 +404,8 @@ onMounted(carregar)
             </button>
             <button
               type="button"
-              :disabled="ocupado || !sugerida || !selecionada"
-              :title="sugerida ? '' : 'Clique em Sugerir primeiro'"
+              :disabled="ocupado || !podeConcluir || !sugerida || !selecionada"
+              :title="motivoSemSugestao || (sugerida ? '' : 'Clique em Sugerir primeiro')"
               class="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-sm font-semibold text-white shadow-xs transition hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
               @click="confirmandoConclusao = true"
             >
@@ -383,6 +414,18 @@ onMounted(carregar)
             </button>
           </div>
         </div>
+
+        <!-- Análise indisponível: explica por que Sugerir e Concluir estão bloqueados -->
+        <div
+          v-if="erroRanking && mostrarAcoes"
+          class="flex items-start gap-2.5 border-b border-amber-100 bg-amber-50 px-5 py-3 text-sm text-amber-900"
+        >
+          <AlertCircle class="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
+          <span>{{ erroRanking }}</span>
+        </div>
+        <p v-else-if="mostrarAcoes && podeConcluir && !sugerida" class="border-b border-slate-100 px-5 py-2.5 text-xs text-slate-500">
+          Clique em <strong>Sugerir</strong> para ver a melhor proposta pela regra de indicação e liberar o botão <strong>Concluir</strong>.
+        </p>
 
         <!-- Cotação concluída: proposta escolhida -->
         <div
