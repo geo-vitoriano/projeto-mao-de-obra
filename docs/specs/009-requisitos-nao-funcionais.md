@@ -7,7 +7,7 @@ Valem para todas as specs. Derivam das boas práticas e do pipeline do [document
 | ID | Requisito |
 | --- | --- |
 | RNF-01 | Todo acesso externo usa HTTPS (Let's Encrypt no Nginx). HTTP redireciona para HTTPS. |
-| RNF-02 | Só as portas 80 e 443 ficam abertas na VPS. Backend, worker, RabbitMQ e PostgreSQL ficam na rede interna do Docker. A porta SSH fica fechada. |
+| RNF-02 | HTTP/HTTPS públicos usam as portas 80 e 443. Backend, worker, RabbitMQ e PostgreSQL ficam na rede interna do Docker. A porta SSH é permitida para deploy, somente com autenticação por chave (sem senha) e com restrição de origem sempre que possível. |
 | RNF-03 | Senhas gravadas com BCrypt; tokens JWT assinados com chave guardada em variável de ambiente. |
 | RNF-04 | Nenhuma senha, token ou chave no repositório. Configuração por variáveis de ambiente (`.env` fora do Git). |
 | RNF-05 | Entradas validadas no backend (Bean Validation) e consultas só por JPA/parâmetros, sem SQL montado com texto do usuário. |
@@ -43,7 +43,7 @@ Valem para todas as specs. Derivam das boas práticas e do pipeline do [document
 | RNF-19 | O esquema do banco é versionado com Flyway; `ddl-auto` fica desligado em produção. |
 | RNF-20 | Backup diário do PostgreSQL, guardado fora da VPS, com retenção de 30 dias. Teste de restauração a cada mês. |
 | RNF-21 | Logs em formato JSON na saída padrão dos containers, sem senhas, tokens ou dados pessoais. |
-| RNF-22 | O deploy é feito por pull da tag `prod` a cada 5 minutos, com aviso do resultado (documento arquitetural, seção 8). |
+| RNF-22 | O deploy planejado ocorre após publicar as imagens aprovadas com a tag `prod`, por meio de `docker compose pull` e `docker compose up -d` na VPS. O job atual é apenas um placeholder, sempre ignorado, até que o acesso e a implementação sejam concluídos (documento arquitetural, seção 8). |
 | RNF-23 | Voltar uma versão consiste em apontar a tag `prod` para a imagem anterior, sem alterar a VPS. |
 
 ## Usabilidade

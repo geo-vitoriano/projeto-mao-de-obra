@@ -2,6 +2,7 @@
 # Pull requests: testes + SAST com o Semgrep + Trivy nas dependências, nas configurações
 # e nas imagens do backend e do frontend, sem publicar.
 # Push na main: o mesmo, e publica backend e frontend no Docker Hub com as tags "prod" e "sha-<commit>".
+# O job de deploy na Hostinger é somente um placeholder e permanece sempre ignorado.
 # Secrets necessários: DOCKERHUB_USERNAME e DOCKERHUB_TOKEN (nunca no código).
 
 name: CI/CD
@@ -234,3 +235,15 @@ jobs:
         run: |
           docker push --all-tags "${{ env.IMAGEM }}"
           docker push --all-tags "${{ env.IMAGEM_FRONTEND }}"
+
+  deploy-hostinger:
+    name: Deploy na Hostinger (a implementar)
+    runs-on: ubuntu-latest
+    needs: imagem
+    if: ${{ false }}
+
+    steps:
+      - name: Implementar deploy SSH na VPS
+        run: |
+          echo "Deploy na Hostinger ainda não foi implementado." >&2
+          exit 1

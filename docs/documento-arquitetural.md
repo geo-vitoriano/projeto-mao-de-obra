@@ -183,14 +183,14 @@ flowchart TB
     subgraph I["Imagem Docker · segurança e publicação"]
         S3["3. Build das imagens<br/>Dockerfiles geram as imagens<br/>do frontend e do backend"] --> S4["4. Scan de segurança<br/>Trivy procura falhas nas<br/>duas imagens"] --> S5["5. Publicação (CD)<br/>tags prod e sha no Docker Hub,<br/>só na branch main"]
     end
-    subgraph P["Produção · VPS Hostinger, sem porta SSH aberta"]
-        S6["6. Deploy por pull<br/>timer a cada 5 minutos"]
+    subgraph P["Produção · VPS Hostinger"]
+        S6["6. Deploy via SSH<br/>placeholder sempre ignorado; implementação futura"]
     end
     S2 --> S3
-    S5 -- "a VPS busca as imagens" --> S6
+    S5 --> S6
 ```
 
-Em pull requests, o pipeline roda as etapas 1 a 4 e não publica nada. Na branch `main`, ele roda as etapas 1 a 5, e a VPS faz a etapa 6 sozinha.
+Em pull requests, o pipeline roda as etapas 1 a 4 e não publica nada. Na branch `main`, ele roda as etapas 1 a 5. O job de deploy é apenas um placeholder, sempre ignorado e sem comandos de acesso à VPS.
 
 | Ferramenta | Critério para o pipeline passar |
 | --- | --- |
@@ -201,21 +201,18 @@ O workflow precisa dos secrets `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN` no GitHu
 
 As imagens do backend e do frontend são publicadas, com as tags `prod` e `sha-<commit>`, respectivamente em `italo12346/mao-de-obra` e `italo12346/mao-de-obra-frontend` no Docker Hub. Os dois containers rodam sem root; o Nginx do frontend escuta na porta 8080 dentro do container, e o Caddy (ou o host, em desenvolvimento) encaminha para ela. O workflow está em `.github/workflows/ci-cd.yml`.
 
-### Deploy na VPS por pull, sem SSH
+### Deploy na VPS via GitHub Actions
 
-O GitHub Actions não acessa a VPS. Ele só publica as imagens aprovadas no Docker Hub com a tag `prod`, e a própria VPS busca as atualizações.
+O job `deploy-hostinger` depende da publicação das imagens, mas está explicitamente configurado para ser sempre ignorado (`if: false`). Ele não valida credenciais nem se conecta à VPS; o deploy ainda não foi implementado.
 
-1. Um timer do systemd na VPS roda a cada 5 minutos.
-2. Ele executa `docker compose pull`. Se houver imagem nova com a tag `prod`, executa `docker compose up -d`, que recria só os containers que mudaram.
-3. Depois da atualização, o script confere o healthcheck do backend e manda um aviso (e-mail ou Telegram) com o resultado.
+Na implementação futura, definir as variáveis de conexão SSH à VPS, armazenar a chave privada e a chave de host verificada em secrets, e configurar na VPS o `docker-compose.yml`, `.env.production` e autenticação somente de leitura no Docker Hub. O deploy planejado executará `docker compose pull` e `docker compose up -d` após a publicação bem-sucedida das imagens.
 
 | Ponto | Como fica |
 | --- | --- |
-| Credenciais | O GitHub não guarda nenhuma chave da VPS; a VPS só tem um token de leitura do Docker Hub |
-| Portas abertas | Apenas 80 e 443; a porta SSH fica fechada no firewall |
-| Administração da VPS | Pelo console web da Hostinger |
-| Voltar uma versão | Apontar a tag `prod` para a imagem anterior no Docker Hub; o timer aplica em até 5 minutos |
-| Custo da abordagem | O deploy leva até 5 minutos e o resultado não aparece no GitHub Actions, só no aviso do script |
+| Estado atual | Placeholder no workflow, sempre ignorado e sem operação de deploy |
+| A implementar | Acesso SSH restrito, autenticação de leitura no Docker Hub e atualização do Compose |
+| Resultado futuro | O status do deploy ficará visível no GitHub Actions |
+| Reversão | Reimplantar as imagens da versão anterior e atualizar os serviços novamente |
 
 ## 9. Decisões, riscos e próximos passos
 
@@ -229,7 +226,7 @@ O GitHub Actions não acessa a VPS. Ele só publica as imagens aprovadas no Dock
 | Regra de indicação na camada `business` | A regra fica em um só lugar e pode ser testada sem banco e sem tela |
 | Credenciais por variáveis de ambiente | Senhas do banco e tokens do Sonar e do Docker Hub não entram no repositório |
 | VPS na Hostinger com Docker Compose | Controle total do servidor a custo fixo; as mesmas imagens do Docker Hub rodam na VPS |
-| Deploy por pull em vez de SSH | O GitHub não guarda chave da VPS e a porta SSH fica fechada; troca alguns minutos de atraso por menos superfície de ataque |
+| Deploy acionado pelo GitHub Actions via SSH | Modelo planejado; job placeholder permanece ignorado até que o acesso e os comandos de deploy sejam implementados |
 
 ### Riscos
 
@@ -246,6 +243,6 @@ O GitHub Actions não acessa a VPS. Ele só publica as imagens aprovadas no Dock
 - [ ] Configurar o RabbitMQ: filas, dead letter queue e o perfil `worker`
 - [ ] Criar o workflow do GitHub Actions, publicando as imagens com a tag `prod` só na branch `main`
 - [ ] Configurar o projeto no Sonar e os secrets do Docker Hub no GitHub
-- [ ] Preparar a VPS na Hostinger: Docker, firewall só com as portas 80 e 443, domínio e certificado HTTPS
-- [ ] Criar o timer de deploy na VPS e o aviso por e-mail ou Telegram
+- [ ] Preparar a VPS na Hostinger: Docker, firewall para HTTP/HTTPS e SSH restrito, domínio e certificado HTTPS
+- [ ] Implementar o deploy via SSH no GitHub Actions após obter acesso à VPS
 - [ ] Definir a rotina de backup do PostgreSQL fora da VPS
