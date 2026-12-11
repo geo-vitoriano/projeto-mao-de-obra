@@ -148,7 +148,7 @@ Para abrir a interface visual do Cypress: `npm --prefix e2e run test:open`.
 
 ### Imagem Docker
 
-A cada push na `main`, o GitHub Actions ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)) roda os testes do backend, compila o frontend, analisa o código com Semgrep e procura vulnerabilidades com o Trivy: nas dependências do frontend, nos Dockerfiles (ex.: container como root) e nas duas imagens. Depois publica `italo12346/mao-de-obra` (backend) e `italo12346/mao-de-obra-frontend` no Docker Hub, ambas com as tags `prod` e `sha-<commit>`. Pull requests fazem build e scan, mas não publicam imagens.
+A cada push na `main`, o GitHub Actions ([.github/workflows/ci-cd.yml](.github/workflows/ci-cd.yml)) roda os testes do backend, compila o frontend, analisa o código com Semgrep e procura vulnerabilidades com o Trivy: nas dependências do frontend, nos Dockerfiles (ex.: container como root) e nas duas imagens. Depois publica `italo12346/mao-de-obra` (backend) e `italo12346/mao-de-obra-frontend` no Docker Hub, ambas com as tags `prod` e `sha-<commit>`. O job de deploy na Hostinger existe apenas como placeholder e é sempre ignorado; ainda não executa deploy. Pull requests fazem build e scan, mas não publicam imagens nem fazem deploy.
 
 Para rodar a imagem:
 
@@ -160,7 +160,7 @@ docker run -p 8080:8080 \
   italo12346/mao-de-obra:prod
 ```
 
-O health check fica em `/actuator/health`. Tokens e senhas nunca entram no repositório: `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN` ficam nos secrets do GitHub. O token precisa ter permissão de escrita nos repositórios Docker Hub `mao-de-obra` e `mao-de-obra-frontend`.
+O health check fica em `/actuator/health`. Tokens e senhas nunca entram no repositório: `DOCKERHUB_USERNAME` e `DOCKERHUB_TOKEN` ficam nos secrets do GitHub; o token de publicação precisa ter permissão de escrita nos dois repositórios Docker Hub. Quando o deploy for implementado, serão definidos os parâmetros de conexão SSH à VPS e a autenticação de leitura do Docker Hub.
 
 ## Status
 
@@ -175,5 +175,6 @@ Protótipo funcional, rodando localmente com `docker compose`.
 | Migrações do banco com Flyway (hoje o Hibernate cria as tabelas) | A fazer |
 | Mensageria com RabbitMQ: avisos por e-mail e expiração automática das cotações (spec 008) | A fazer |
 | Configuração de deploy na VPS Hostinger: Compose de produção e HTTPS automático | Pronta; falta executar na VPS |
-| Deploy automático após publicação no Docker Hub e backup externo do PostgreSQL | A fazer |
+| Job de deploy Hostinger no GitHub Actions | Placeholder criado e sempre ignorado; implementação pendente |
+| Backup externo do PostgreSQL | A fazer |
 | Sonar e testes end-to-end com Cypress no pipeline | A fazer |
