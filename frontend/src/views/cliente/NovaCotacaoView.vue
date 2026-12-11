@@ -3,7 +3,7 @@ import { computed, onMounted, ref } from 'vue'
 import { useRouter } from 'vue-router'
 import { ArrowLeft, Send, Sliders, AlertCircle, Info, CheckCircle2 } from 'lucide-vue-next'
 import { api } from '../../api'
-import { rotulos } from '../../formatos'
+import { mascaraDecimal, rotulos } from '../../formatos'
 import { mostrarToast } from '../../toast'
 
 const props = defineProps({ modoAdmin: { type: Boolean, default: false } })
@@ -16,7 +16,7 @@ const form = ref({
   tipoServico: 'REFORMA',
   tipoImovel: 'CASA',
   regiaoId: '',
-  areaM2: '',
+  areaM2: null,
   descricao: '',
   prazoPropostasDias: 7,
   marcas: '',
@@ -24,6 +24,25 @@ const form = ref({
   formaPagamento: '',
   pesos: { preco: 50, prazo: 25, pagamento: 15, marca: 10 }
 })
+
+const areaM2Texto = ref('')
+
+function aoDigitarArea(evento) {
+  const { texto, valor } = mascaraDecimal(evento.target.value, 5, 2)
+  areaM2Texto.value = texto
+  evento.target.value = texto
+  form.value.areaM2 = valor
+
+  if (valor === null) {
+    evento.target.setCustomValidity('')
+  } else if (valor < 1) {
+    evento.target.setCustomValidity('A área deve ser de pelo menos 1 m².')
+  } else if (valor > 10000) {
+    evento.target.setCustomValidity('A área deve ser de no máximo 10.000 m².')
+  } else {
+    evento.target.setCustomValidity('')
+  }
+}
 
 const somaPesos = computed(() => Object.values(form.value.pesos).reduce((s, v) => s + Number(v || 0), 0))
 
@@ -154,14 +173,14 @@ async function criar() {
           <div>
             <label class="mb-1.5 block text-sm font-medium text-slate-700">Área aproximada (m²)</label>
             <input
-              v-model="form.areaM2"
-              type="number"
-              min="1"
-              max="10000"
-              step="0.01"
+              :value="areaM2Texto"
+              type="text"
+              inputmode="decimal"
+              autocomplete="off"
               required
-              placeholder="Ex.: 85"
+              placeholder="Ex.: 85 ou 1.250,50"
               class="w-full rounded-xl border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-900 outline-none focus:border-amber-500 focus:ring-2 focus:ring-amber-500/20"
+              @input="aoDigitarArea"
             />
           </div>
 
