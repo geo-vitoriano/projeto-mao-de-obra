@@ -184,13 +184,13 @@ flowchart TB
         S3["3. Build das imagens<br/>Dockerfiles geram as imagens<br/>do frontend e do backend"] --> S4["4. Scan de segurança<br/>Trivy procura falhas nas<br/>duas imagens"] --> S5["5. Publicação (CD)<br/>tags prod e sha no Docker Hub,<br/>só na branch main"]
     end
     subgraph P["Produção · VPS Hostinger"]
-        S6["6. Deploy via SSH<br/>placeholder sempre ignorado; implementação futura"]
+        S6["6. Deploy via SSH<br/>tag imutável do commit, só na branch main"]
     end
     S2 --> S3
     S5 --> S6
 ```
 
-Em pull requests, o pipeline roda as etapas 1 a 4 e não publica nada. Na branch `main`, ele roda as etapas 1 a 5. O job de deploy é apenas um placeholder, sempre ignorado e sem comandos de acesso à VPS.
+Em pull requests, o pipeline roda as etapas de qualidade e segurança, sem publicar imagens ou fazer deploy. Na branch `main`, após a publicação bem-sucedida, o job de deploy conecta-se à VPS por SSH, envia o Compose e o Caddyfile, baixa as imagens identificadas pela tag completa do commit e aguarda os serviços ficarem prontos.
 
 | Ferramenta | Critério para o pipeline passar |
 | --- | --- |
@@ -203,16 +203,16 @@ As imagens do backend e do frontend são publicadas, com as tags `prod` e `sha-<
 
 ### Deploy na VPS via GitHub Actions
 
-O job `deploy-hostinger` depende da publicação das imagens, mas está explicitamente configurado para ser sempre ignorado (`if: false`). Ele não valida credenciais nem se conecta à VPS; o deploy ainda não foi implementado.
+O job `deploy-hostinger` depende da publicação das imagens e roda somente em pushes para `main`. Ele transfere `docker-compose.yml` e `Caddyfile`, autentica na VPS com uma chave SSH e autentica no Docker Hub com um token de leitura. Em seguida executa `docker compose pull` e `docker compose up -d --wait`, selecionando a tag SHA completa publicada pelo workflow. A configuração `.env.production` permanece na VPS e não é transferida pelo pipeline.
 
-Na implementação futura, definir as variáveis de conexão SSH à VPS, armazenar a chave privada e a chave de host verificada em secrets, e configurar na VPS o `docker-compose.yml`, `.env.production` e autenticação somente de leitura no Docker Hub. O deploy planejado executará `docker compose pull` e `docker compose up -d` após a publicação bem-sucedida das imagens.
+Antes de habilitar o deploy, a VPS precisa ter Docker Engine com Compose v2, um usuário SSH dedicado com acesso ao Docker e ao diretório de deploy, DNS apontado para a VPS, portas 80/443 abertas e `.env.production` configurado. No GitHub, armazenar os secrets `HOSTINGER_HOST`, `HOSTINGER_USER`, `HOSTINGER_SSH_PORT`, `HOSTINGER_SSH_KEY`, `HOSTINGER_KNOWN_HOSTS`, `HOSTINGER_DEPLOY_PATH`, `DOCKERHUB_READ_USERNAME` e `DOCKERHUB_READ_TOKEN`, além dos secrets de publicação já usados. A chave de host deve ser validada por um canal confiável antes de ser cadastrada.
 
 | Ponto | Como fica |
 | --- | --- |
-| Estado atual | Placeholder no workflow, sempre ignorado e sem operação de deploy |
-| A implementar | Acesso SSH restrito, autenticação de leitura no Docker Hub e atualização do Compose |
-| Resultado futuro | O status do deploy ficará visível no GitHub Actions |
-| Reversão | Reimplantar as imagens da versão anterior e atualizar os serviços novamente |
+| Estado atual | Workflow implementado; depende da configuração da VPS e dos secrets necessários |
+| A implementar | Preparar o usuário/chave SSH, `.env.production`, DNS e regras de firewall na VPS |
+| Resultado | O status do deploy e de inicialização fica visível no GitHub Actions |
+| Reversão | Reexecutar o deploy para uma tag SHA anterior após apontar manualmente a configuração para essa versão |
 
 ## 9. Decisões, riscos e próximos passos
 
@@ -226,7 +226,7 @@ Na implementação futura, definir as variáveis de conexão SSH à VPS, armazen
 | Regra de indicação na camada `business` | A regra fica em um só lugar e pode ser testada sem banco e sem tela |
 | Credenciais por variáveis de ambiente | Senhas do banco e tokens do Sonar e do Docker Hub não entram no repositório |
 | VPS na Hostinger com Docker Compose | Controle total do servidor a custo fixo; as mesmas imagens do Docker Hub rodam na VPS |
-| Deploy acionado pelo GitHub Actions via SSH | Modelo planejado; job placeholder permanece ignorado até que o acesso e os comandos de deploy sejam implementados |
+| Deploy acionado pelo GitHub Actions via SSH | Após a publicação, atualiza os serviços da VPS com a tag imutável do commit; credenciais ficam em secrets e `.env.production` somente na VPS |
 
 ### Riscos
 
@@ -244,5 +244,5 @@ Na implementação futura, definir as variáveis de conexão SSH à VPS, armazen
 - [ ] Criar o workflow do GitHub Actions, publicando as imagens com a tag `prod` só na branch `main`
 - [ ] Configurar o projeto no Sonar e os secrets do Docker Hub no GitHub
 - [ ] Preparar a VPS na Hostinger: Docker, firewall para HTTP/HTTPS e SSH restrito, domínio e certificado HTTPS
-- [ ] Implementar o deploy via SSH no GitHub Actions após obter acesso à VPS
+- [x] Implementar o job de deploy via SSH no GitHub Actions
 - [ ] Definir a rotina de backup do PostgreSQL fora da VPS

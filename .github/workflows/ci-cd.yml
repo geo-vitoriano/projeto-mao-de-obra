@@ -1,9 +1,8 @@
 # Pipeline de CI/CD (documento arquitetural, seção 8).
 # Pull requests: testes + SAST com o Semgrep + Trivy nas dependências, nas configurações
 # e nas imagens do backend e do frontend, sem publicar.
-# Push na main: o mesmo, e publica backend e frontend no Docker Hub com as tags "prod" e "sha-<commit>".
-# O job de deploy na Hostinger é somente um placeholder e permanece sempre ignorado.
-# Secrets necessários: DOCKERHUB_USERNAME e DOCKERHUB_TOKEN (nunca no código).
+# Push na main: publica as imagens no Docker Hub e atualiza a VPS Hostinger via SSH.
+# Secrets necessários: Docker Hub e acesso SSH à VPS (nunca no código).
 
 name: CI/CD
 
@@ -17,7 +16,8 @@ permissions:
 
 concurrency:
   group: ci-cd-${{ github.ref }}
-  cancel-in-progress: true
+  # Pull requests podem ser cancelados; não interrompe um deploy em andamento na main.
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 env:
   IMAGEM: italo12346/mao-de-obra
@@ -163,7 +163,7 @@ jobs:
           images: ${{ env.IMAGEM }}
           tags: |
             type=raw,value=prod,enable={{is_default_branch}}
-            type=sha,prefix=sha-
+            type=sha,prefix=sha-,format=long
 
       - name: Definir tags do frontend
         id: meta-frontend
@@ -172,7 +172,7 @@ jobs:
           images: ${{ env.IMAGEM_FRONTEND }}
           tags: |
             type=raw,value=prod,enable={{is_default_branch}}
-            type=sha,prefix=sha-
+            type=sha,prefix=sha-,format=long
 
       - name: Construir a imagem
         uses: docker/build-push-action@c3c9e263c25d99ce0380d002d59b67737d91b0dc # v7.4.0
@@ -237,13 +237,126 @@ jobs:
           docker push --all-tags "${{ env.IMAGEM_FRONTEND }}"
 
   deploy-hostinger:
-    name: Deploy na Hostinger (a implementar)
+    name: Deploy na Hostinger
     runs-on: ubuntu-latest
+    timeout-minutes: 15
     needs: imagem
-    if: ${{ false }}
+    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
 
     steps:
-      - name: Implementar deploy SSH na VPS
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Preparar SSH
+        id: ssh-setup
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+          HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          HOSTINGER_SSH_KEY: ${{ secrets.HOSTINGER_SSH_KEY }}
+          HOSTINGER_KNOWN_HOSTS: ${{ secrets.HOSTINGER_KNOWN_HOSTS }}
+          HOSTINGER_DEPLOY_PATH: ${{ secrets.HOSTINGER_DEPLOY_PATH }}
         run: |
-          echo "Deploy na Hostinger ainda não foi implementado." >&2
-          exit 1
+          set -euo pipefail
+          : "${HOSTINGER_HOST:?Configure o secret HOSTINGER_HOST}"
+          : "${HOSTINGER_USER:?Configure o secret HOSTINGER_USER}"
+          : "${HOSTINGER_SSH_PORT:?Configure o secret HOSTINGER_SSH_PORT}"
+          : "${HOSTINGER_SSH_KEY:?Configure o secret HOSTINGER_SSH_KEY}"
+          : "${HOSTINGER_KNOWN_HOSTS:?Configure o secret HOSTINGER_KNOWN_HOSTS}"
+          : "${HOSTINGER_DEPLOY_PATH:?Configure o secret HOSTINGER_DEPLOY_PATH}"
+          [[ "$HOSTINGER_HOST" =~ ^[A-Za-z0-9.-]+$ ]]
+          [[ "$HOSTINGER_USER" =~ ^[A-Za-z_][A-Za-z0-9_-]*$ ]]
+          [[ "$HOSTINGER_SSH_PORT" =~ ^[0-9]+$ ]]
+          (( HOSTINGER_SSH_PORT > 0 && HOSTINGER_SSH_PORT < 65536 ))
+          [[ "$HOSTINGER_DEPLOY_PATH" =~ ^/[A-Za-z0-9._/-]+$ ]]
+          [[ "$HOSTINGER_DEPLOY_PATH" != *".."* ]]
+
+          install -d -m 700 "$HOME/.ssh"
+          printf '%s\n' "$HOSTINGER_SSH_KEY" > "$RUNNER_TEMP/hostinger_deploy_key"
+          printf '%s\n' "$HOSTINGER_KNOWN_HOSTS" > "$HOME/.ssh/known_hosts"
+          chmod 600 "$RUNNER_TEMP/hostinger_deploy_key" "$HOME/.ssh/known_hosts"
+          ssh-keygen -y -f "$RUNNER_TEMP/hostinger_deploy_key" > /dev/null
+
+      - name: Enviar arquivos de deploy à VPS
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+          HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          HOSTINGER_DEPLOY_PATH: ${{ secrets.HOSTINGER_DEPLOY_PATH }}
+        run: |
+          set -euo pipefail
+          target="${HOSTINGER_USER}@${HOSTINGER_HOST}"
+          ssh -i "$RUNNER_TEMP/hostinger_deploy_key" \
+            -p "$HOSTINGER_SSH_PORT" \
+            -o ConnectTimeout=15 \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            "$target" "mkdir -p '$HOSTINGER_DEPLOY_PATH'"
+          scp -i "$RUNNER_TEMP/hostinger_deploy_key" \
+            -P "$HOSTINGER_SSH_PORT" \
+            -o ConnectTimeout=15 \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            docker-compose.yml Caddyfile \
+            "$target:$HOSTINGER_DEPLOY_PATH/"
+
+      - name: Autenticar no Docker Hub na VPS
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+          HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          DOCKERHUB_READ_USERNAME: ${{ secrets.DOCKERHUB_READ_USERNAME }}
+          DOCKERHUB_READ_TOKEN: ${{ secrets.DOCKERHUB_READ_TOKEN }}
+        run: |
+          set -euo pipefail
+          : "${DOCKERHUB_READ_USERNAME:?Configure o secret DOCKERHUB_READ_USERNAME}"
+          : "${DOCKERHUB_READ_TOKEN:?Configure o secret DOCKERHUB_READ_TOKEN}"
+          [[ "$DOCKERHUB_READ_USERNAME" =~ ^[A-Za-z0-9_.-]+$ ]]
+          printf '%s' "$DOCKERHUB_READ_TOKEN" | \
+            ssh -i "$RUNNER_TEMP/hostinger_deploy_key" \
+              -p "$HOSTINGER_SSH_PORT" \
+              -o ConnectTimeout=15 \
+              -o BatchMode=yes \
+              -o IdentitiesOnly=yes \
+              -o StrictHostKeyChecking=yes \
+              "${HOSTINGER_USER}@${HOSTINGER_HOST}" \
+              "docker login --username '$DOCKERHUB_READ_USERNAME' --password-stdin"
+
+      - name: Atualizar serviços na VPS
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+          HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+          HOSTINGER_DEPLOY_PATH: ${{ secrets.HOSTINGER_DEPLOY_PATH }}
+          IMAGE_TAG: sha-${{ github.sha }}
+        run: |
+          set -euo pipefail
+          ssh -i "$RUNNER_TEMP/hostinger_deploy_key" \
+            -p "$HOSTINGER_SSH_PORT" \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            "${HOSTINGER_USER}@${HOSTINGER_HOST}" \
+            "cd '$HOSTINGER_DEPLOY_PATH' &&
+             export TAG='$IMAGE_TAG' &&
+             export FRONTEND_IMAGE='italo12346/mao-de-obra-frontend:$IMAGE_TAG' &&
+             export FRONTEND_PULL_POLICY=always &&
+             docker compose --env-file .env.production --profile prod config -q &&
+             docker compose --env-file .env.production --profile prod pull api web &&
+             docker compose --env-file .env.production --profile prod up -d --remove-orphans --wait --wait-timeout 180"
+
+      - name: Remover autenticação temporária do Docker Hub
+        if: always() && steps['ssh-setup'].outcome == 'success'
+        env:
+          HOSTINGER_HOST: ${{ secrets.HOSTINGER_HOST }}
+          HOSTINGER_USER: ${{ secrets.HOSTINGER_USER }}
+          HOSTINGER_SSH_PORT: ${{ secrets.HOSTINGER_SSH_PORT }}
+        run: |
+          ssh -i "$RUNNER_TEMP/hostinger_deploy_key" \
+            -p "$HOSTINGER_SSH_PORT" \
+            -o ConnectTimeout=15 \
+            -o BatchMode=yes \
+            -o IdentitiesOnly=yes \
+            -o StrictHostKeyChecking=yes \
+            "${HOSTINGER_USER}@${HOSTINGER_HOST}" "docker logout"
