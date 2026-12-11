@@ -6,6 +6,7 @@ import { api } from '../../api'
 import { rotulos } from '../../formatos'
 import { mostrarToast } from '../../toast'
 
+const props = defineProps({ modoAdmin: { type: Boolean, default: false } })
 const router = useRouter()
 const regioes = ref([])
 const erro = ref('')
@@ -61,7 +62,9 @@ async function criar() {
   const f = form.value
   const marcas = f.marcas.split(',').map((m) => m.trim()).filter(Boolean)
   try {
-    const cotacao = await api.post('/cotacoes', {
+    const endpoint = props.modoAdmin ? '/admin/cotacoes' : '/cotacoes'
+    const destinoBase = props.modoAdmin ? '/admin/cotacoes' : '/cotacoes'
+    const cotacao = await api.post(endpoint, {
       tipoServico: f.tipoServico,
       tipoImovel: f.tipoImovel,
       regiaoId: Number(f.regiaoId),
@@ -76,7 +79,7 @@ async function criar() {
       pesos: Object.fromEntries(Object.entries(f.pesos).map(([k, v]) => [k, Number(v)]))
     })
     mostrarToast(`Cotação #${cotacao.id} criada com sucesso!`, 'sucesso')
-    router.push(`/cotacoes/${cotacao.id}`)
+    router.push(`${destinoBase}/${cotacao.id}`)
   } catch (e) {
     erro.value = e.message
   } finally {
@@ -90,9 +93,12 @@ async function criar() {
     <!-- Cabeçalho -->
     <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
       <div>
-        <RouterLink to="/cotacoes" class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800">
+        <RouterLink
+          :to="modoAdmin ? '/admin/cotacoes' : '/cotacoes'"
+          class="inline-flex items-center gap-1.5 text-xs font-semibold text-slate-500 hover:text-slate-800"
+        >
           <ArrowLeft class="h-3.5 w-3.5" />
-          Voltar para minhas cotações
+          {{ modoAdmin ? 'Voltar para cotações recebidas' : 'Voltar para minhas cotações' }}
         </RouterLink>
         <h1 class="mt-1.5 text-2xl font-bold tracking-tight text-slate-900">Nova cotação</h1>
         <p class="mt-1 text-sm text-slate-500">As empresas ativas da região selecionada recebem o pedido e enviam propostas até o prazo.</p>

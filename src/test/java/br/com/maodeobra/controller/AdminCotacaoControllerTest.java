@@ -107,14 +107,46 @@ class AdminCotacaoControllerTest {
     }
 
     @Test
-    @DisplayName("Cliente não acessa o ranking nem a escolha do admin")
+    @DisplayName("Admin cria uma nova cotação diretamente pelo painel")
+    void criarCotacao() throws Exception {
+        Cenario c = Cenario.criar();
+        when(cotacaoService.criar(anyLong(), any())).thenReturn(c.cotacao());
+
+        mvc.perform(post("/api/admin/cotacoes").with(admin(1)).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "tipoServico": "REFORMA",
+                                  "tipoImovel": "ESCRITORIO",
+                                  "regiaoId": 1,
+                                  "areaM2": 85.0,
+                                  "descricao": "Reforma completa do escritório com pintura, elétrica e piso.",
+                                  "prazoPropostasDias": 7
+                                }"""))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.id").value(50));
+        verify(cotacaoService).criar(anyLong(), any());
+    }
+
+    @Test
+    @DisplayName("Cliente não acessa o ranking, a criação nem a escolha do admin")
     void clienteNaoAcessa() throws Exception {
         mvc.perform(get("/api/admin/cotacoes/50/ranking").with(cliente(10)))
+                .andExpect(status().isForbidden());
+        mvc.perform(post("/api/admin/cotacoes").with(cliente(10)).contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {
+                                  "tipoServico": "REFORMA",
+                                  "tipoImovel": "CASA",
+                                  "regiaoId": 1,
+                                  "areaM2": 85.0,
+                                  "descricao": "Reforma completa do escritório com pintura, elétrica e piso."
+                                }"""))
                 .andExpect(status().isForbidden());
         mvc.perform(post("/api/admin/cotacoes/50/escolha").with(cliente(10)).contentType(MediaType.APPLICATION_JSON)
                         .content("""
                                 {"propostaId": 31}"""))
                 .andExpect(status().isForbidden());
+        verify(cotacaoService, never()).criar(anyLong(), any());
         verify(comparacaoService, never()).escolherComoAdmin(anyLong(), any());
     }
 }

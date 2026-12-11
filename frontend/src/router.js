@@ -22,6 +22,7 @@ const routes = [
   { path: '/cotacoes/:id', component: CotacaoView, meta: { perfil: 'CLIENTE' }, props: true },
 
   { path: '/admin/cotacoes', component: AdminCotacoesView, meta: { perfil: 'ADMIN' } },
+  { path: '/admin/cotacoes/nova', component: NovaCotacaoView, meta: { perfil: 'ADMIN' }, props: { modoAdmin: true } },
   { path: '/admin/cotacoes/:id', component: AdminCotacaoView, meta: { perfil: 'ADMIN' }, props: true },
   { path: '/admin/empresas', component: AdminEmpresasView, meta: { perfil: 'ADMIN' } },
   { path: '/admin/regioes', component: AdminRegioesView, meta: { perfil: 'ADMIN' } },
