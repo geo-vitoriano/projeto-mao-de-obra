@@ -1,7 +1,7 @@
 <script setup>
 import { computed, onMounted, ref } from 'vue'
 import {
-  ArrowLeft, PlusCircle, Trash2, AlertCircle, Info, MapPin, Ruler, Calendar, Sparkles, CheckCircle2, Award
+  ArrowLeft, PlusCircle, Trash2, AlertCircle, Info, MapPin, Ruler, Calendar, Sparkles, CheckCircle2, Award, Mail, MessageCircle
 } from 'lucide-vue-next'
 import { api, query } from '../../api'
 import { moeda, numero, data, dataHora, rotulos, pagamento, diasAFrente } from '../../formatos'
@@ -58,7 +58,10 @@ async function concluir() {
   ocupado.value = true
   try {
     const r = await api.post(`/admin/cotacoes/${props.id}/escolha`, { propostaId: p.propostaId })
-    mostrarToast(`Cotação concluída com ${r.empresa.nomeFantasia} (${r.posicaoRanking}º no ranking).`, 'sucesso')
+    mostrarToast(
+      `Cotação concluída com ${r.empresa.nomeFantasia} (${r.posicaoRanking}º no ranking). E-mail e notificação por WhatsApp enviados para a empresa vencedora e para o proprietário da obra.`,
+      'sucesso'
+    )
     confirmandoConclusao.value = false
     sugerida.value = null
     selecionadaId.value = null
@@ -427,16 +430,26 @@ onMounted(carregar)
           Clique em <strong>Sugerir</strong> para ver a melhor proposta pela regra de indicação e liberar o botão <strong>Concluir</strong>.
         </p>
 
-        <!-- Cotação concluída: proposta escolhida -->
+        <!-- Cotação concluída: proposta escolhida e aviso de notificações -->
         <div
           v-if="cotacao.situacao === 'CONCLUIDA' && escolhida"
-          class="flex items-start gap-2.5 border-b border-emerald-100 bg-emerald-50 px-5 py-3.5 text-sm text-emerald-900"
+          class="flex items-start gap-3 border-b border-emerald-200 bg-emerald-50 px-5 py-4 text-sm text-emerald-950"
         >
-          <Award class="mt-0.5 h-4 w-4 shrink-0 text-emerald-600" />
-          <span>
-            Cotação concluída com <strong>{{ escolhida.empresa.nomeFantasia }}</strong>
-            ({{ cotacao.posicaoRankingEscolhida }}º no ranking, {{ moeda(escolhida.precoTotal) }}).
-          </span>
+          <Award class="mt-0.5 h-5 w-5 shrink-0 text-emerald-600" />
+          <div class="space-y-1">
+            <p>
+              Cotação concluída com <strong>{{ escolhida.empresa.nomeFantasia }}</strong>
+              ({{ cotacao.posicaoRankingEscolhida }}º no ranking, {{ moeda(escolhida.precoTotal) }}).
+            </p>
+            <p class="flex flex-wrap items-center gap-1.5 text-xs font-medium text-emerald-800">
+              <Mail class="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              <MessageCircle class="h-3.5 w-3.5 shrink-0 text-emerald-600" />
+              <span>
+                E-mail e notificação por WhatsApp enviados para <strong>{{ escolhida.empresa.nomeFantasia }}</strong>
+                (empresa vencedora da cotação) e para o <strong>proprietário da obra</strong>.
+              </span>
+            </p>
+          </div>
         </div>
 
         <!-- Proposta sugerida pela regra -->

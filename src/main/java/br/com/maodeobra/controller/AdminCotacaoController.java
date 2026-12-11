@@ -8,6 +8,7 @@ import br.com.maodeobra.dto.comparacao.EscolhaRequest;
 import br.com.maodeobra.dto.comparacao.EscolhaResponse;
 import br.com.maodeobra.dto.comparacao.PropostaRankingResponse;
 import br.com.maodeobra.dto.comum.PaginaResponse;
+import br.com.maodeobra.dto.cotacao.CotacaoRequest;
 import br.com.maodeobra.dto.cotacao.CotacaoResponse;
 import br.com.maodeobra.dto.cotacao.CotacaoResumoResponse;
 import br.com.maodeobra.dto.proposta.PropostaAdminResponse;
@@ -23,6 +24,8 @@ import org.springframework.data.domain.Sort;
 import org.springframework.data.web.PageableDefault;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.core.annotation.AuthenticationPrincipal;
+import org.springframework.security.oauth2.jwt.Jwt;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -70,6 +73,13 @@ public class AdminCotacaoController {
             @RequestParam(required = false) SituacaoCotacao situacao,
             @PageableDefault(sort = "criadoEm", direction = Sort.Direction.DESC) Pageable pageable) {
         return Paginas.de(cotacaoService.listarTodas(situacao, pageable), cotacaoMapper::toResumo);
+    }
+
+    /** Permite ao ADMIN abrir uma nova cotação diretamente pelo painel administrativo. */
+    @PostMapping
+    @ResponseStatus(HttpStatus.CREATED)
+    public CotacaoResponse criar(@AuthenticationPrincipal Jwt jwt, @Valid @RequestBody CotacaoRequest request) {
+        return cotacaoMapper.toResponse(cotacaoService.criar(UsuarioLogado.id(jwt), cotacaoMapper.toNovaCotacao(request)));
     }
 
     @GetMapping("/{cotacaoId}")

@@ -1,6 +1,6 @@
 <script setup>
 import { onMounted, ref } from 'vue'
-import { FileText, Filter, ArrowRight, AlertCircle } from 'lucide-vue-next'
+import { FileText, Filter, ArrowRight, AlertCircle, PlusCircle } from 'lucide-vue-next'
 import { api, query } from '../../api'
 import { rotulos, dataHora } from '../../formatos'
 import StatusBadge from '../../components/StatusBadge.vue'
@@ -29,9 +29,18 @@ onMounted(carregar)
 
 <template>
   <div class="space-y-6">
-    <div>
-      <h1 class="text-2xl font-bold tracking-tight text-slate-900">Cotações recebidas</h1>
-      <p class="mt-1 text-sm text-slate-500">Abra uma cotação para registrar e gerenciar as propostas enviadas pelas empresas.</p>
+    <div class="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div>
+        <h1 class="text-2xl font-bold tracking-tight text-slate-900">Cotações recebidas</h1>
+        <p class="mt-1 text-sm text-slate-500">Crie uma nova cotação ou abra uma existente para registrar propostas, sugerir e concluir.</p>
+      </div>
+      <RouterLink
+        to="/admin/cotacoes/nova"
+        class="inline-flex items-center justify-center gap-2 rounded-xl bg-amber-500 px-4 py-2.5 text-sm font-semibold text-slate-950 shadow-xs transition hover:bg-amber-400"
+      >
+        <PlusCircle class="h-4.5 w-4.5" />
+        Nova cotação
+      </RouterLink>
     </div>
 
     <div class="flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-slate-200 bg-white p-4 shadow-xs">

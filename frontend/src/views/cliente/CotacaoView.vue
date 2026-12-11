@@ -133,7 +133,7 @@ async function confirmarEscolha() {
   const p = propostaParaEscolher.value
   await executar(
     () => api.post(`/cotacoes/${props.id}/escolha`, { propostaId: p.propostaId }),
-    `Proposta de ${p.empresa.nomeFantasia} escolhida! Contatos liberados.`
+    `Proposta de ${p.empresa.nomeFantasia} escolhida! E-mail e notificação por WhatsApp enviados para a empresa vencedora e para o proprietário da obra.`
   )
   propostaParaEscolher.value = null
 }
@@ -254,6 +254,10 @@ onMounted(carregar)
             <p class="mt-1 text-sm text-slate-700">
               Valor total de <strong>{{ moeda(escolhida.precoTotal) }}</strong> · Prazo de
               <strong>{{ escolhida.prazoConclusaoDias }} dias</strong> · {{ pagamento(escolhida.pagamento) }}
+            </p>
+            <p class="mt-2 inline-flex items-center gap-1.5 rounded-lg bg-emerald-100/80 px-2.5 py-1 text-xs font-medium text-emerald-900">
+              <Mail class="h-3.5 w-3.5 shrink-0 text-emerald-700" />
+              E-mail e notificação por WhatsApp enviados para {{ escolhida.empresa.nomeFantasia }} e para o proprietário da obra.
             </p>
           </div>
           <div v-if="escolhida.contato" class="flex flex-col gap-2 rounded-xl border border-emerald-200 bg-white p-4 text-sm shadow-xs">
