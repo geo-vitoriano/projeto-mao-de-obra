@@ -152,6 +152,8 @@ A cada push na `main`, o GitHub Actions ([.github/workflows/ci-cd.yml](.github/w
 
 ### Deploy na Hostinger via GitHub Actions
 
+O passo a passo completo, incluindo criação e validação da chave SSH, secrets e preparação da VPS, está no [Guia de deploy na Hostinger](docs/deploy-hostinger.md).
+
 O deploy automático roda somente após a publicação bem-sucedida das imagens em um push para `main`. O workflow envia `docker-compose.yml` e `Caddyfile` à VPS, baixa as imagens do commit e executa `docker compose up`. Não envia nem sobrescreve `.env.production`.
 
 Prepare a VPS antes do primeiro deploy:
