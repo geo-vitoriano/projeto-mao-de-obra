@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { MapPin, PlusCircle, AlertCircle } from 'lucide-vue-next'
 import { api } from '../../api'
 import { UFS } from '../../formatos'
@@ -13,11 +13,27 @@ const form = ref({ cidade: '', uf: 'CE' })
 const erro = ref('')
 const carregando = ref(true)
 const ocupado = ref(false)
+const busca = ref('')
+const empresasPorRegiao = ref({})
+const regioesFiltradas = computed(() => regioes.value.filter((r) => !busca.value || `${r.cidade}/${r.uf}`.toLowerCase().includes(busca.value.toLowerCase())))
+async function renomear(r) {
+  const cidade = window.prompt('Novo nome da cidade:', r.cidade)
+  if (!cidade || cidade.trim() === r.cidade) return
+  try {
+    await api.put(`/admin/regioes/${r.id}`, { cidade: cidade.trim(), uf: r.uf })
+    mostrarToast('Região renomeada.', 'sucesso')
+    await carregar()
+  } catch (e) { erro.value = e.message; mostrarToast(e.message, 'erro') }
+}
 
 async function carregar() {
   carregando.value = true
   try {
-    regioes.value = (await api.get('/admin/regioes?size=100')).conteudo
+    const [regs, emps] = await Promise.all([api.get('/admin/regioes?size=100'), api.get('/admin/empresas?size=100')])
+    regioes.value = regs.conteudo
+    const contagem = {}
+    for (const e of emps.conteudo || []) for (const r of e.regioes || []) contagem[r.id] = (contagem[r.id] || 0) + 1
+    empresasPorRegiao.value = contagem
   } catch (e) {
     erro.value = e.message
   } finally {
@@ -108,7 +124,7 @@ onMounted(carregar)
     <SkeletonCard v-if="carregando" :linhas="3" />
 
     <EmptyState
-      v-else-if="!regioes.length"
+      v-else-if="!regioesFiltradas.length"
       titulo="Nenhuma região cadastrada"
       descricao="Cadastre as cidades atendidas acima para habilitar empresas e cotações."
     >
@@ -127,13 +143,14 @@ onMounted(carregar)
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
-            <tr v-for="r in regioes" :key="r.id" class="hover:bg-slate-50/80">
+            <tr v-for="r in regioesFiltradas" :key="r.id" class="hover:bg-slate-50/80">
               <td class="px-5 py-3.5 font-semibold text-slate-900">{{ r.cidade }}</td>
               <td class="px-4 py-3.5 font-medium text-slate-600">{{ r.uf }}</td>
               <td class="px-4 py-3.5">
                 <StatusBadge :tipo="r.ativa ? 'ATIVA' : 'INATIVA'" :texto="r.ativa ? 'Ativa' : 'Inativa'" />
               </td>
               <td class="px-5 py-3.5 text-right">
+                <button type="button" class="mr-3 text-sm font-medium text-slate-600 hover:text-slate-900" @click="renomear(r)">Renomear</button>
                 <button
                   type="button"
                   class="rounded-lg border border-slate-300 bg-white px-3 py-1.5 text-xs font-semibold text-slate-700 transition hover:bg-slate-100"

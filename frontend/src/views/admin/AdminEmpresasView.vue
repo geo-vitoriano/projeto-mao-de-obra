@@ -14,6 +14,7 @@ const vazio = () => ({ razaoSocial: '', nomeFantasia: '', cnpj: '', email: '', t
 const form = ref(vazio())
 const erro = ref('')
 const carregando = ref(true)
+const mostrarForm = ref(false)
 const ocupado = ref(false)
 
 const cnpjFormatado = (c) => c.replace(/^(\d{2})(\d{3})(\d{3})(\d{4})(\d{2})$/, '$1.$2.$3/$4-$5')
@@ -36,6 +37,7 @@ async function criar() {
     const e = await api.post('/admin/empresas', form.value)
     mostrarToast(`Empresa ${e.nomeFantasia} cadastrada!`, 'sucesso')
     form.value = vazio()
+    mostrarForm.value = false
     await carregar()
   } catch (e) {
     erro.value = e.message
@@ -75,13 +77,16 @@ onMounted(async () => {
     </div>
 
     <!-- Cadastro -->
-    <section class="rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
+    <div class="flex justify-end"><button type="button" class="rounded-lg bg-emerald-600 px-4 py-2 text-sm font-semibold text-white hover:bg-emerald-700" @click="mostrarForm = true">Nova empresa</button></div>
+      <div v-if="mostrarForm" class="fixed inset-0 z-50 overflow-y-auto bg-slate-900/50 p-4" @click.self="mostrarForm = false">
+      <section class="mx-auto max-w-4xl rounded-2xl border border-slate-200 bg-white p-6 shadow-xs">
       <h2 class="mb-4 flex items-center gap-2 text-base font-bold text-slate-900">
         <PlusCircle class="h-4.5 w-4.5 text-amber-600" />
         Cadastrar nova empresa
       </h2>
+        <div class="mb-4 flex justify-end"><button type="button" class="text-sm font-medium text-slate-500 hover:text-slate-700" @click="mostrarForm = false">Fechar</button></div>
 
-      <div v-if="!regioes.length" class="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
+      <div v-if="!carregando && !regioes.length" class="mb-4 flex items-start gap-2.5 rounded-xl border border-amber-200 bg-amber-50 px-4 py-3 text-sm text-amber-900">
         <Info class="mt-0.5 h-4 w-4 shrink-0 text-amber-600" />
         <span>
           Cadastre pelo menos uma região antes:
@@ -166,6 +171,7 @@ onMounted(async () => {
         </div>
       </form>
     </section>
+      </div>
 
     <div v-if="erro" class="flex items-start gap-2.5 rounded-2xl border border-rose-200 bg-rose-50 px-4 py-3 text-sm text-rose-700">
       <AlertCircle class="mt-0.5 h-4 w-4 shrink-0" />

@@ -134,27 +134,7 @@ async function sair() {
         >
           <component :is="item.icone" class="h-4.5 w-4.5 shrink-0" />
           <span :class="{ 'lg:hidden': recolhida }">{{ item.rotulo }}</span>
-        </RouterLink>
-
-        <!-- Atalho Swagger apenas para Admin -->
-        <div v-if="ehAdmin()" class="pt-3">
-          <div class="mb-2 border-t border-slate-800" />
-          <a
-            href="/swagger-ui.html"
-            target="_blank"
-            rel="noopener noreferrer"
-            :title="recolhida ? 'Documentação da API (Swagger)' : undefined"
-            class="flex items-center justify-between gap-2 rounded-xl px-3.5 py-2 text-xs font-medium text-slate-400 transition hover:bg-slate-800 hover:text-teal-300"
-            :class="{ 'lg:justify-center lg:px-2': recolhida }"
-          >
-            <span class="flex items-center gap-3">
-              <BookOpen class="h-4 w-4 shrink-0" />
-              <span :class="{ 'lg:hidden': recolhida }">API Swagger</span>
-            </span>
-            <ExternalLink class="h-3.5 w-3.5 shrink-0 opacity-70" :class="{ 'lg:hidden': recolhida }" />
-          </a>
-        </div>
-      </nav>
+        </RouterLink>      </nav>
 
       <!-- Rodapé fixo com perfil + sair -->
       <div class="border-t border-slate-800 p-3">
