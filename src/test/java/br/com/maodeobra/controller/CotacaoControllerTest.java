@@ -60,7 +60,7 @@ class CotacaoControllerTest {
     @Test
     @DisplayName("CA-003-01: cria cotação do cliente logado e responde 201")
     void criaCotacao() throws Exception {
-        when(cotacaoService.criar(eq(10L), any())).thenReturn(cotacao());
+        var cotacaoCriada = cotacao(); cotacaoCriada.setPrazoPropostasAte(java.time.Instant.now().plus(java.time.Duration.ofDays(7))); when(cotacaoService.criar(eq(10L), any())).thenReturn(cotacaoCriada);
 
         mvc.perform(post("/api/cotacoes").with(cliente(10)).contentType(MediaType.APPLICATION_JSON).content(COTACAO_VALIDA))
                 .andExpect(status().isCreated())
