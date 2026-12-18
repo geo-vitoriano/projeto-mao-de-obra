@@ -33,6 +33,7 @@ const CRITERIOS = { preco: 'Preço', prazo: 'Prazo', pagamento: 'Pagamento', mar
 const pct = (nota0a1) => `${Math.round(Number(nota0a1 || 0) * 100)}%`
 
 /** Resultado do ranking de cada proposta, pelo id; retiradas, substituídas e vencidas não entram. */
+const propostasOrdenadas = computed(() => [...propostas.value].sort((a, b) => (rankingPorId.value.get(a.id)?.posicao ?? 999) - (rankingPorId.value.get(b.id)?.posicao ?? 999)))
 const rankingPorId = computed(() => new Map(ranking.value.map((r) => [r.propostaId, r])))
 const temPropostasAtivas = computed(() => propostas.value.some((p) => p.situacao === 'ATIVA'))
 /** Sugerir e Concluir aparecem em toda cotação aberta com proposta ativa; ficam bloqueados sem ranking. */
@@ -492,7 +493,7 @@ onMounted(carregar)
             </thead>
             <tbody class="divide-y divide-slate-100">
               <tr
-                v-for="p in propostas"
+                v-for="p in propostasOrdenadas"
                 :key="p.id"
                 class="transition"
                 :class="
@@ -523,9 +524,14 @@ onMounted(carregar)
                     {{ p.empresa.nomeFantasia }}
                     <StatusBadge v-if="p.id === cotacao.propostaEscolhidaId" tipo="CONCLUIDA" texto="Escolhida" />
                     <StatusBadge
-                      v-else-if="cotacao.situacao === 'ABERTA' && rankingPorId.get(p.id)?.recomendada"
+                      v-else-if="cotacao.situacao === 'ABERTA' && rankingPorId.get(p.id)?.posicao === 1"
                       tipo="RECOMENDADA"
                       texto="Indicada"
+                    />
+                    <StatusBadge
+                      v-else-if="cotacao.situacao === 'ABERTA' && rankingPorId.get(p.id)?.recomendada"
+                      tipo="RECOMENDADA"
+                      texto="Recomendada"
                     />
                   </div>
                 </td>

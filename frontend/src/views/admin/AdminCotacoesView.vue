@@ -1,5 +1,5 @@
 <script setup>
-import { onMounted, ref } from 'vue'
+import { computed, onMounted, ref } from 'vue'
 import { FileText, Filter, ArrowRight, AlertCircle, PlusCircle } from 'lucide-vue-next'
 import { api, query } from '../../api'
 import { rotulos, dataHora } from '../../formatos'
@@ -11,12 +11,24 @@ const cotacoes = ref([])
 const situacao = ref('ABERTA')
 const erro = ref('')
 const carregando = ref(true)
+const busca = ref('')
+const regiaoId = ref('')
+const regioes = ref([])
+const cotacoesFiltradas = computed(() => cotacoes.value.filter((c) => {
+  const texto = `${c.id} ${c.descricao || ''} ${c.clienteNome || ''} ${c.regiao?.cidade || ''} ${c.tipoServico || ''}`.toLowerCase()
+  return (!busca.value || texto.includes(busca.value.toLowerCase())) && (!regiaoId.value || c.regiao?.id === Number(regiaoId.value))
+}))
 
 async function carregar() {
   carregando.value = true
   erro.value = ''
   try {
-    cotacoes.value = (await api.get('/admin/cotacoes' + query({ situacao: situacao.value, size: 100 }))).conteudo
+    const [lista, regs] = await Promise.all([
+      api.get('/admin/cotacoes' + query({ situacao: situacao.value, size: 100 })),
+      api.get('/regioes'),
+    ])
+    cotacoes.value = lista.conteudo
+    regioes.value = regs
   } catch (e) {
     erro.value = e.message
   } finally {
@@ -57,6 +69,11 @@ onMounted(carregar)
           <option value="">Todas</option>
           <option v-for="(r, s) in rotulos.situacaoCotacao" :key="s" :value="s">{{ r }}</option>
         </select>
+          <input v-model="busca" type="search" placeholder="Buscar por descrição, cliente ou região" class="rounded-lg border border-slate-300 px-3 py-2 text-sm" />
+          <select v-model="regiaoId" class="rounded-lg border border-slate-300 px-3 py-2 text-sm">
+            <option value="">Todas as regiões</option>
+            <option v-for="r in regioes" :key="r.id" :value="r.id">{{ r.cidade }}/{{ r.uf }}</option>
+          </select>
       </div>
       <span v-if="!carregando" class="text-xs font-medium text-slate-500">
         {{ cotacoes.length }} {{ cotacoes.length === 1 ? 'cotação' : 'cotações' }}
@@ -71,7 +88,7 @@ onMounted(carregar)
     <SkeletonCard v-else-if="carregando" :linhas="4" />
 
     <EmptyState
-      v-else-if="!cotacoes.length"
+      v-else-if="!cotacoesFiltradas.length"
       titulo="Nenhuma cotação nesta situação"
       descricao="Altere o filtro acima ou aguarde novas solicitações dos clientes."
     >
@@ -93,7 +110,7 @@ onMounted(carregar)
             </tr>
           </thead>
           <tbody class="divide-y divide-slate-100">
-            <tr v-for="c in cotacoes" :key="c.id" class="transition hover:bg-slate-50/80">
+            <tr v-for="c in cotacoesFiltradas" :key="c.id" class="transition hover:bg-slate-50/80">
               <td class="px-5 py-3.5 font-bold text-slate-900">#{{ c.id }}</td>
               <td class="px-4 py-3.5 font-medium text-slate-800">
                 {{ rotulos.tipoServico[c.tipoServico] }} · {{ rotulos.tipoImovel[c.tipoImovel] }}

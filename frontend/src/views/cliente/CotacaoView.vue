@@ -48,6 +48,7 @@ const modalCancelarAberto = ref(false)
 const aberta = computed(() => cotacao.value?.situacao === 'ABERTA')
 const somaPesos = computed(() => (pesos.value ? Object.values(pesos.value).reduce((s, v) => s + Number(v || 0), 0) : 0))
 
+const propostasOrdenadas = computed(() => [...propostas.value].sort((a, b) => (a.posicao ?? 999) - (b.posicao ?? 999)))
 const melhorIndicacao = computed(() => {
   if (!propostas.value.length) return null
   return propostas.value.find((p) => p.recomendada) || propostas.value[0]
@@ -465,7 +466,7 @@ onMounted(carregar)
             </thead>
             <tbody class="divide-y divide-slate-100">
               <tr
-                v-for="p in propostas"
+                v-for="p in propostasOrdenadas"
                 :key="p.propostaId"
                 class="transition hover:bg-slate-50/80"
                 :class="{
@@ -475,7 +476,8 @@ onMounted(carregar)
                 <td class="py-3.5 pr-3 whitespace-nowrap">
                   <div class="flex items-center gap-1.5">
                     <span class="font-bold text-slate-900">{{ p.posicao }}º</span>
-                    <StatusBadge v-if="p.recomendada" tipo="RECOMENDADA" texto="Indicada" />
+                    <StatusBadge v-if="p.posicao === 1" tipo="RECOMENDADA" texto="Indicada" />
+                    <StatusBadge v-else-if="p.recomendada" tipo="RECOMENDADA" texto="Recomendada" />
                   </div>
                 </td>
                 <td class="px-3 py-3.5 font-semibold text-slate-900">{{ p.empresa.nomeFantasia }}</td>
