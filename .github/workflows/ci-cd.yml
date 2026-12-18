@@ -310,6 +310,7 @@ jobs:
           DOCKERHUB_READ_TOKEN: ${{ secrets.DOCKERHUB_READ_TOKEN }}
         run: |
           set -euo pipefail
+          if [ -z "${DOCKERHUB_READ_USERNAME:-}" ] || [ -z "${DOCKERHUB_READ_TOKEN:-}" ]; then echo "DOCKERHUB_READ nao configurado; seguindo sem docker login."; exit 0; fi
           : "${DOCKERHUB_READ_USERNAME:?Configure o secret DOCKERHUB_READ_USERNAME}"
           : "${DOCKERHUB_READ_TOKEN:?Configure o secret DOCKERHUB_READ_TOKEN}"
           [[ "$DOCKERHUB_READ_USERNAME" =~ ^[A-Za-z0-9_.-]+$ ]]
@@ -342,9 +343,9 @@ jobs:
              export TAG='$IMAGE_TAG' &&
              export FRONTEND_IMAGE='italo12346/mao-de-obra-frontend:$IMAGE_TAG' &&
              export FRONTEND_PULL_POLICY=always &&
-             docker compose --env-file .env.production --profile prod config -q &&
-             docker compose --env-file .env.production --profile prod pull api web &&
-             docker compose --env-file .env.production --profile prod up -d --remove-orphans --wait --wait-timeout 180"
+             docker compose --env-file .env.production config -q &&
+             docker compose --env-file .env.production pull api web &&
+             docker compose --env-file .env.production up -d --remove-orphans --wait --wait-timeout 180"
 
       - name: Remover autenticação temporária do Docker Hub
         if: always() && steps['ssh-setup'].outcome == 'success'
